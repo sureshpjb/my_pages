@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A4 Page Composer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f3f2ee;
+      --bg-warm: #eceae5;
+      --ink: #1f1f1d;
+      --muted: #6a6965;
+      --line: #d8d6d0;
+      --paper: #ffffff;
+      --accent: #2f5e4e;
+      --accent-soft: #e6efeb;
+      --danger: #b54a3c;
+      --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.08), 0 24px 48px rgba(0,0,0,0.06);
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      overflow-x: hidden;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(243, 242, 238, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 600;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .brand .tag {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #fafaf8; border-color: #c9c7c1; }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: #264d40; border-color: #264d40; }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+    .btn-ghost:hover { background: rgba(0,0,0,0.04); color: var(--ink); }
+    .divider {
+      width: 1px;
+      height: 28px;
+      background: var(--line);
+      margin: 0 4px;
+    }
+    .btn svg { flex-shrink: 0; }
+
+    /* Workspace */
+    .workspace {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* Side panel */
+    .panel {
+      position: sticky;
+      top: 86px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .panel-card {
+      background: #fbfaf7;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .panel-card h2 {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin: 0 0 14px 0;
+    }
+    .panel-card p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #4f4e4a;
+    }
+    .hint-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hint-list li {
+      font-size: 13px;
+      color: #4f4e4a;
+      line-height: 1.6;
+      padding-left: 14px;
+      position: relative;
+    }
+    .hint-list li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0.6em;
+      width: 4px;
+      height: 4px;
+      background: #a8a6a0;
+      border-radius: 50%;
+    }
+    .hint-list kbd {
+      font-family: inherit;
+      font-size: 11px;
+      background: #efeeea;
+      border: 1px solid #dddbd5;
+      border-bottom-width: 2px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #555;
+    }
+    .prop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .prop-row:last-child { margin-bottom: 0; }
+    .prop-row label { color: #4f4e4a; }
+    .prop-row .value { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .segmented button {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 6px 10px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      border-right: 1px solid var(--line);
+    }
+    .segmented button:last-child { border-right: 0; }
+    .segmented button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+    }
+    .panel-note {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+      padding: 0 4px;
+    }
+
+    /* Layout picker */
+    .layout-desc {
+      margin: 0 0 12px 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .layout-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .layout-btn {
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 10px 10px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--ink);
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+    .layout-btn:hover {
+      background: #f7f8f6;
+      border-color: #b9c8c1;
+    }
+    .layout-btn:active { transform: translateY(1px); }
+    .layout-icon {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #5f7f72;
+      background: #f3f6f4;
+      border-radius: 6px;
+    }
+    .layout-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .layout-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .layout-sub {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.2;
+    }
+
+    /* Page area */
+    .page-area {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .page-meta {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+    .page-meta .meta-left { display: flex; gap: 16px; align-items: center; }
+    .page-meta .dot { color: #b8b6b0; }
+
+    .page-viewport {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    /* The A4 page */
+    .page {
+      position: relative;
+      width: 794px;
+      height: 1123px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      flex-shrink: 0;
+      transform-origin: top center;
+      user-select: none;
+    }
+    .page.landscape {
+      width: 1123px;
+      height: 794px;
+    }
+
+    /* Drop overlay */
+    .drop-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 1;
+    }
+    .drop-hint.hidden { opacity: 0; }
+    .drop-hint-icon {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      background: #f6f5f2;
+      border: 1px solid #e6e4df;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #8a8884;
+    }
+    .drop-hint h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 500;
+      color: #3d3d3a;
+      letter-spacing: -0.01em;
+    }
+    .drop-hint p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .drop-hint .formats {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #9a9894;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* Drag-over state */
+    .page.dragover::after {
+      content: 'Drop to place image';
+      position: absolute;
+      inset: 16px;
+      border: 2px dashed #7a9a8e;
+      border-radius: 6px;
+      background: rgba(47, 94, 78, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--accent);
+      z-index: 500;
+      pointer-events: none;
+    }
+
+    /* Image items */
+    .page-item {
+      position: absolute;
+      cursor: grab;
+      box-sizing: border-box;
+      z-index: 10;
+    }
+    .page-item:active { cursor: grabbing; }
+    .page-item .img-wrap {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+      background: #f0efeb;
+    }
+    .page-item img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: top left;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
+      display: block;
+      max-width: none;
+    }
+    .page-item.selected {
+      outline: 1.5px solid #4a7c6a;
+      outline-offset: 0px;
+    }
+    .page-item.crop-mode {
+      cursor: default;
+      outline-color: #c48a3a;
+    }
+    .page-item.crop-mode .img-wrap { cursor: move; }
+    .page-item.crop-mode img { pointer-events: none; }
+
+    /* Resize handles */
+    .handle {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: #fff;
+      border: 1.5px solid #4a7c6a;
+      border-radius: 2px;
+      z-index: 20;
+      display: none;
+    }
+    .page-item.selected .handle { display: block; }
+    .page-item.crop-mode .handle { display: none; }
+    .handle.nw { top: -6px; left: -6px; cursor: nwse-resize; }
+    .handle.ne { top: -6px; right: -6px; cursor: nesw-resize; }
+    .handle.sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+    .handle.se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+    .handle.n { top: -6px; left: 50%; margin-left: -6px; cursor: ns-resize; }
+    .handle.s { bottom: -6px; left: 50%; margin-left: -6px; cursor: ns-resize; }
+    .handle.w { left: -6px; top: 50%; margin-top: -6px; cursor: ew-resize; }
+    .handle.e { right: -6px; top: 50%; margin-top: -6px; cursor: ew-resize; }
+
+    /* Crop mode badge */
+    .crop-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(31,31,29,0.75);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      z-index: 25;
+      display: none;
+      pointer-events: none;
+    }
+    .page-item.crop-mode .crop-badge { display: block; }
+
+    /* Floating item toolbar */
+    .item-toolbar {
+      position: fixed;
+      z-index: 1100;
+      background: #2a2a28;
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 8px;
+      display: none;
+      align-items: center;
+      gap: 2px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      font-size: 12px;
+    }
+    .item-toolbar.visible { display: inline-flex; }
+    .item-toolbar button {
+      font-family: inherit;
+      font-size: 11px;
+      color: #e8e8e4;
+      background: transparent;
+      border: 0;
+      padding: 6px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .item-toolbar button:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .item-toolbar button.danger:hover { background: rgba(181,74,60,0.35); color: #ffb8b0; }
+    .item-toolbar .sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(255,255,255,0.18);
+      margin: 0 4px;
+    }
+
+    /* Status toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #2a2a28;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 2000;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Export mode: hide UI chrome on page */
+    .page.exporting .page-item.selected { outline: none; }
+    .page.exporting .handle { display: none !important; }
+    .page.exporting .crop-badge { display: none !important; }
+    .page.exporting .drop-hint { display: none !important; }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .panel {
+        position: static;
+        order: 2;
+        max-width: 820px;
+        width: 100%;
+        margin: 0 auto;
+      }
+      .page-area { order: 1; }
+    }
+    @media (max-width: 860px) {
+      .topbar-inner { padding: 12px 16px; }
+      .workspace { padding: 20px 16px 40px; }
+      .brand .tag { display: none; }
+      .divider { display: none; }
+    }
+    @media print {
+      body { background: #fff; }
+      .topbar, .panel, .page-meta, .item-toolbar, .toast { display: none !important; }
+      .workspace { padding: 0; display: block; }
+      .page { box-shadow: none; transform: none !important; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>A4 Page Composer</h1>
+        <span class="tag">Drop images. Arrange. Export.</span>
+      </div>
+      <div class="toolbar">
+        <input type="file" id="fileInput" accept="image/*" multiple hidden>
+        <button class="btn" id="btnAdd" title="Add images">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Add images
+        </button>
+        <div class="divider"></div>
+        <button class="btn" id="btnExportPng" title="Export as PNG">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.2"/><path d="M21 15l-4.8-4.8a1 1 0 0 0-1.4 0L5 20"/></svg>
+          Export PNG
+        </button>
+        <button class="btn btn-primary" id="btnExportPdf" title="Export as PDF">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 18h3"/></svg>
+          Export PDF
+        </button>
+        <div class="divider"></div>
+        <button class="btn btn-ghost" id="btnClear" title="Clear page">Clear</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel">
+      <div class="panel-card">
+        <h2>Page setup</h2>
+        <div class="prop-row">
+          <label>Size</label>
+          <span class="value">A4 (210 × 297 mm)</span>
+        </div>
+        <div class="prop-row">
+          <label>Orientation</label>
+          <div class="segmented" id="orientationToggle">
+            <button data-orient="portrait" class="active">Portrait</button>
+            <button data-orient="landscape">Landscape</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h2>Layouts</h2>
+        <p class="layout-desc">Arrange images on the page with one click.</p>
+        <div class="layout-list">
+          <button class="layout-btn" data-layout="single">
+            <span class="layout-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect x="3.5" y="3.5" width="21" height="21" rx="1.5" stroke="currentColor" stroke-width="1.2"/><rect x="8" y="8" width="12" height="12" rx="1" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1"/></svg>
+            </span>
+            <span class="layout-text">
+              <span class="layout-name">1 image</span>
+              <span class="layout-sub">Centered</span>
+            </span>
+          </button>
+          <button class="layout-btn" data-layout="two-horizontal">
+            <span class="layout-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect x="3.5" y="3.5" width="21" height="21" rx="1.5" stroke="currentColor" stroke-width="1.2"/><rect x="7" y="9" width="6" height="10" rx="0.8" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1"/><rect x="15" y="9" width="6" height="10" rx="0.8" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1"/></svg>
+            </span>
+            <span class="layout-text">
+              <span class="layout-name">2 images</span>
+              <span class="layout-sub">Side by side</span>
+            </span>
+          </button>
+          <button class="layout-btn" data-layout="two-vertical">
+            <span class="layout-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect x="3.5" y="3.5" width="21" height="21" rx="1.5" stroke="currentColor" stroke-width="1.2"/><rect x="8" y="7" width="12" height="6" rx="0.8" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1"/><rect x="8" y="15" width="12" height="6" rx="0.8" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1"/></svg>
+            </span>
+            <span class="layout-text">
+              <span class="layout-name">2 images</span>
+              <span class="layout-sub">Stacked</span>
+            </span>
+          </button>
+          <button class="layout-btn" data-layout="grid-2x2">
+            <span class="layout-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect x="3.5" y="3.5" width="21" height="21" rx="1.5" stroke="currentColor" stroke-width="1.2"/><rect x="7" y="7" width="6" height="6" rx="0.8" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1"/><rect x="15" y="7" width="6" height="6" rx="0.8" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1"/><rect x="7" y="15" width="6" height="6" rx="0.8" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1"/><rect x="15" y="15" width="6" height="6" rx="0.8" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1"/></svg>
+            </span>
+            <span class="layout-text">
+              <span class="layout-name">4 images</span>
+              <span class="layout-sub">2 × 2 collage</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h2>How to use</h2>
+        <ul class="hint-list">
+          <li><strong>Drop</strong> images onto the page, or use <strong>Add images</strong>.</li>
+          <li><strong>Drag</strong> an image to move it anywhere on the page.</li>
+          <li><strong>Resize</strong> using the handles on a selected image.</li>
+          <li><strong>Double-click</strong> an image to enter crop mode, then drag to reposition and use the scroll wheel to zoom.</li>
+          <li>Press <kbd>Esc</kbd> to exit crop mode. Press <kbd>Delete</kbd> to remove a selected image.</li>
+          <li>Export the finished page as a PNG image or a PDF.</li>
+        </ul>
+      </div>
+
+      <p class="panel-note">Everything stays in your browser. Images are never uploaded to a server.</p>
+    </aside>
+
+    <section class="page-area">
+      <div class="page-meta">
+        <div class="meta-left">
+          <span id="metaSize">210 × 297 mm</span>
+          <span class="dot">•</span>
+          <span id="metaCount">0 images</span>
+        </div>
+        <span id="metaZoom">100%</span>
+      </div>
+
+      <div class="page-viewport" id="pageViewport">
+        <div class="page" id="page" tabindex="0">
+          <div class="drop-hint" id="dropHint">
+            <div class="drop-hint-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <circle cx="8.5" cy="8.5" r="1.3"/>
+                <path d="M21 15l-4.8-4.8a1 1 0 0 0-1.4 0L5 20"/>
+              </svg>
+            </div>
+            <h3>Drop images here</h3>
+            <p>or use the "Add images" button above</p>
+            <span class="formats">PNG · JPG · WEBP · GIF</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="item-toolbar" id="itemToolbar">
+    <button id="toolCrop">Crop / Adjust</button>
+    <button id="toolFront">Bring forward</button>
+    <button id="toolBack">Send back</button>
+    <div class="sep"></div>
+    <button id="toolDelete" class="danger">Remove</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script>
+    (() => {
+      const page = document.getElementById('page');
+      const pageViewport = document.getElementById('pageViewport');
+      const dropHint = document.getElementById('dropHint');
+      const fileInput = document.getElementById('fileInput');
+      const btnAdd = document.getElementById('btnAdd');
+      const btnExportPng = document.getElementById('btnExportPng');
+      const btnExportPdf = document.getElementById('btnExportPdf');
+      const btnClear = document.getElementById('btnClear');
+      const orientationToggle = document.getElementById('orientationToggle');
+      const metaCount = document.getElementById('metaCount');
+      const metaSize = document.getElementById('metaSize');
+      const metaZoom = document.getElementById('metaZoom');
+      const itemToolbar = document.getElementById('itemToolbar');
+      const toolCrop = document.getElementById('toolCrop');
+      const toolFront = document.getElementById('toolFront');
+      const toolBack = document.getElementById('toolBack');
+      const toolDelete = document.getElementById('toolDelete');
+      const toast = document.getElementById('toast');
+
+      let selectedItem = null;
+      let zCounter = 10;
+      let dragState = null; // {type:'move'|'resize'|'crop', ...}
+
+      // ---------- Utilities ----------
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      function getPageRect() {
+        return page.getBoundingClientRect();
+      }
+
+      function pageScale() {
+        // account for CSS transform scale
+        const rect = page.getBoundingClientRect();
+        return rect.width / page.offsetWidth;
+      }
+
+      function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+      function updateCount() {
+        const n = page.querySelectorAll('.page-item').length;
+        metaCount.textContent = n + (n === 1 ? ' image' : ' images');
+        dropHint.classList.toggle('hidden', n > 0);
+      }
+
+      function isPortrait() {
+        return !page.classList.contains('landscape');
+      }
+
+      // ---------- Page scaling to fit viewport ----------
+      function fitPage() {
+        const viewportWidth = pageViewport.clientWidth - 20;
+        const pageWidth = page.offsetWidth;
+        const scale = Math.min(1, viewportWidth / pageWidth);
+        page.style.transform = scale < 1 ? `scale(${scale})` : '';
+        // Adjust viewport height so layout doesn't leave a huge gap
+        const pageHeight = page.offsetHeight;
+        pageViewport.style.minHeight = (pageHeight * scale + 20) + 'px';
+        // Because transform doesn't affect flow, pull the page up with negative margin
+        if (scale < 1) {
+          const gap = pageHeight * (1 - scale);
+          page.style.marginBottom = (-gap) + 'px';
+        } else {
+          page.style.marginBottom = '';
+        }
+        metaZoom.textContent = Math.round(scale * 100) + '%';
+        positionToolbar();
+      }
+      window.addEventListener('resize', fitPage);
+
+      // ---------- Orientation ----------
+      orientationToggle.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-orient]');
+        if (!btn) return;
+        orientationToggle.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+        const orient = btn.dataset.orient;
+        page.classList.toggle('landscape', orient === 'landscape');
+        metaSize.textContent = orient === 'landscape' ? '297 × 210 mm' : '210 × 297 mm';
+        fitPage();
+      });
+
+      // ---------- Selection ----------
+      function selectItem(item) {
+        if (selectedItem === item) {
+          positionToolbar();
+          return;
+        }
+        deselectItem();
+        selectedItem = item;
+        if (item) {
+          item.classList.add('selected');
+          item.style.zIndex = ++zCounter;
+          positionToolbar();
+        } else {
+          hideToolbar();
+        }
+      }
+
+      function deselectItem(commitCrop = true) {
+        if (!selectedItem) return;
+        if (commitCrop) exitCropMode(selectedItem);
+        selectedItem.classList.remove('selected');
+        selectedItem = null;
+        hideToolbar();
+      }
+
+      function hideToolbar() {
+        itemToolbar.classList.remove('visible');
+      }
+
+      function positionToolbar() {
+        if (!selectedItem) { hideToolbar(); return; }
+        const rect = selectedItem.getBoundingClientRect();
+        itemToolbar.classList.add('visible');
+        // position above the item
+        const tb = itemToolbar;
+        const tbRect = tb.getBoundingClientRect();
+        let left = rect.left + rect.width / 2 - tbRect.width / 2;
+        let top = rect.top - tbRect.height - 10;
+        // clamp to viewport
+        left = clamp(left, 8, window.innerWidth - tbRect.width - 8);
+        if (top < 8) top = rect.bottom + 10;
+        tb.style.left = left + 'px';
+        tb.style.top = top + 'px';
+
+        // update crop button label
+        toolCrop.textContent = selectedItem.classList.contains('crop-mode') ? 'Done cropping' : 'Crop / Adjust';
+      }
+
+      // Click on empty page area deselects
+      page.addEventListener('mousedown', (e) => {
+        if (e.target === page || e.target === dropHint || dropHint.contains(e.target)) {
+          deselectItem();
+        }
+      });
+
+      // Keep toolbar positioned on scroll/resize
+      window.addEventListener('scroll', positionToolbar, true);
+
+      // ---------- Image creation ----------
+      function addImageFromFile(file, dropPoint) {
+        if (!file || !file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => createImageItem(img, dropPoint);
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function createImageItem(imgEl, dropPoint) {
+        const naturalW = imgEl.naturalWidth;
+        const naturalH = imgEl.naturalHeight;
+
+        // Scale to fit nicely within page (max 70% of page)
+        const maxW = page.offsetWidth * 0.7;
+        const maxH = page.offsetHeight * 0.7;
+        let w = naturalW;
+        let h = naturalH;
+        const scale = Math.min(1, maxW / w, maxH / h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+
+        // Position: at drop point or centered with slight offset
+        let left, top;
+        if (dropPoint) {
+          left = dropPoint.x - w / 2;
+          top = dropPoint.y - h / 2;
+        } else {
+          const existing = page.querySelectorAll('.page-item').length;
+          const offset = (existing % 10) * 24;
+          left = (page.offsetWidth - w) / 2 + offset;
+          top = (page.offsetHeight - h) / 2 + offset;
+        }
+        // keep within page bounds a bit
+        left = clamp(left, 0, Math.max(0, page.offsetWidth - w));
+        top = clamp(top, 0, Math.max(0, page.offsetHeight - h));
+
+        const item = document.createElement('div');
+        item.className = 'page-item';
+        item.style.left = left + 'px';
+        item.style.top = top + 'px';
+        item.style.width = w + 'px';
+        item.style.height = h + 'px';
+        item.style.zIndex = ++zCounter;
+        item.dataset.naturalW = naturalW;
+        item.dataset.naturalH = naturalH;
+        // image transform state (for crop/adjust)
+        item.dataset.imgX = '0';
+        item.dataset.imgY = '0';
+        item.dataset.imgScale = String(w / naturalW); // base scale to fill frame
+        item.dataset.imgBaseScale = String(w / naturalW);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'img-wrap';
+
+        const img = document.createElement('img');
+        img.src = imgEl.src;
+        img.draggable = false;
+        img.alt = '';
+        applyImageTransform(item, img);
+
+        wrap.appendChild(img);
+        item.appendChild(wrap);
+
+        // crop badge
+        const badge = document.createElement('div');
+        badge.className = 'crop-badge';
+        badge.textContent = 'Crop mode — drag to pan, scroll to zoom';
+        item.appendChild(badge);
+
+        // handles
+        ['nw','n','ne','e','se','s','sw','w'].forEach(dir => {
+          const hEl = document.createElement('div');
+          hEl.className = 'handle ' + dir;
+          hEl.dataset.dir = dir;
+          item.appendChild(hEl);
+        });
+
+        attachItemEvents(item);
+        page.appendChild(item);
+        selectItem(item);
+        updateCount();
+      }
+
+      function applyImageTransform(item, img) {
+        const imgNode = img || item.querySelector('img');
+        const x = parseFloat(item.dataset.imgX) || 0;
+        const y = parseFloat(item.dataset.imgY) || 0;
+        const s = parseFloat(item.dataset.imgScale) || 1;
+        imgNode.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+        // size the img to natural so scale works predictably
+        imgNode.style.width = item.dataset.naturalW + 'px';
+        imgNode.style.height = item.dataset.naturalH + 'px';
+      }
+
+      // Fit image to cover the frame (used when resizing frame in normal mode)
+      function fitImageToFrame(item, opts = {}) {
+        const img = item.querySelector('img');
+        const natW = parseFloat(item.dataset.naturalW);
+        const natH = parseFloat(item.dataset.naturalH);
+        const frameW = item.offsetWidth;
+        const frameH = item.offsetHeight;
+        // cover
+        const scale = Math.max(frameW / natW, frameH / natH);
+        let x = parseFloat(item.dataset.imgX) || 0;
+        let y = parseFloat(item.dataset.imgY) || 0;
+
+        const imgW = natW * scale;
+        const imgH = natH * scale;
+
+        if (opts.recenter) {
+          // Center the image within the frame
+          x = (frameW - imgW) / 2;
+          y = (frameH - imgH) / 2;
+        } else {
+          // When resizing, try to preserve position but clamp so the frame stays covered
+          if (x > 0) x = 0;
+          if (y > 0) y = 0;
+          if (x + imgW < frameW) x = frameW - imgW;
+          if (y + imgH < frameH) y = frameH - imgH;
+          // if image is smaller than frame (shouldn't happen with cover), center it
+          if (imgW < frameW) x = (frameW - imgW) / 2;
+          if (imgH < frameH) y = (frameH - imgH) / 2;
+        }
+
+        item.dataset.imgScale = String(scale);
+        item.dataset.imgX = String(x);
+        item.dataset.imgY = String(y);
+        applyImageTransform(item, img);
+      }
+
+      // ---------- Layout presets ----------
+      function getItemsInOrder() {
+        return Array.from(page.querySelectorAll('.page-item')).sort((a, b) => {
+          const za = parseInt(a.style.zIndex || 10, 10);
+          const zb = parseInt(b.style.zIndex || 10, 10);
+          return za - zb;
+        });
+      }
+
+      function computeLayoutSlots(layout) {
+        const W = page.offsetWidth;
+        const H = page.offsetHeight;
+        const m = 48;   // outer margin
+        const g = 24;   // gap between images
+
+        if (layout === 'single') {
+          return [{ x: m, y: m, w: W - m * 2, h: H - m * 2 }];
+        }
+
+        if (layout === 'two-horizontal') {
+          const w = (W - m * 2 - g) / 2;
+          const h = H - m * 2;
+          return [
+            { x: m, y: m, w, h },
+            { x: m + w + g, y: m, w, h }
+          ];
+        }
+
+        if (layout === 'two-vertical') {
+          const w = W - m * 2;
+          const h = (H - m * 2 - g) / 2;
+          return [
+            { x: m, y: m, w, h },
+            { x: m, y: m + h + g, w, h }
+          ];
+        }
+
+        if (layout === 'grid-2x2') {
+          const w = (W - m * 2 - g) / 2;
+          const h = (H - m * 2 - g) / 2;
+          return [
+            { x: m, y: m, w, h },
+            { x: m + w + g, y: m, w, h },
+            { x: m, y: m + h + g, w, h },
+            { x: m + w + g, y: m + h + g, w, h }
+          ];
+        }
+
+        return [];
+      }
+
+      function layoutLabel(layout) {
+        const labels = {
+          'single': '1 image (centered)',
+          'two-horizontal': '2 images (side by side)',
+          'two-vertical': '2 images (stacked)',
+          'grid-2x2': '4 images (2 × 2 collage)'
+        };
+        return labels[layout] || layout;
+      }
+
+      function layoutSlotCount(layout) {
+        return computeLayoutSlots(layout).length;
+      }
+
+      function applyLayout(layout) {
+        const items = getItemsInOrder();
+        if (items.length === 0) {
+          showToast('Add images first, then apply a layout');
+          return;
+        }
+
+        const slots = computeLayoutSlots(layout);
+        if (slots.length === 0) return;
+
+        // Deselect/crop-exit before rearranging
+        if (selectedItem) {
+          exitCropMode(selectedItem);
+        }
+
+        const count = Math.min(items.length, slots.length);
+        for (let i = 0; i < count; i++) {
+          const item = items[i];
+          const slot = slots[i];
+          item.style.left = slot.x + 'px';
+          item.style.top = slot.y + 'px';
+          item.style.width = slot.w + 'px';
+          item.style.height = slot.h + 'px';
+          fitImageToFrame(item, { recenter: true });
+        }
+
+        // If there are more images than slots, nudge them so they're not hidden behind
+        // (leave them as-is but bring laid-out ones to a clean z order)
+        for (let i = 0; i < count; i++) {
+          items[i].style.zIndex = ++zCounter;
+        }
+
+        if (selectedItem) positionToolbar();
+
+        if (items.length < slots.length) {
+          showToast(`Layout applied (${items.length} of ${slots.length} slots filled)`);
+        } else if (items.length > slots.length) {
+          showToast(`Layout applied to first ${slots.length} images`);
+        } else {
+          showToast(`Layout applied: ${layoutLabel(layout)}`);
+        }
+      }
+
+      // ---------- Item interactions ----------
+      function attachItemEvents(item) {
+        item.addEventListener('mousedown', onItemMouseDown);
+        item.addEventListener('dblclick', onItemDblClick);
+
+        // wheel for crop zoom
+        item.addEventListener('wheel', onItemWheel, { passive: false });
+      }
+
+      function onItemMouseDown(e) {
+        if (e.button !== 0) return;
+        const item = e.currentTarget;
+        const handle = e.target.closest('.handle');
+
+        // If in crop mode and clicking inside the image area (not a handle), pan
+        if (item.classList.contains('crop-mode')) {
+          e.stopPropagation();
+          e.preventDefault();
+          selectItem(item);
+          startCropPan(e, item);
+          return;
+        }
+
+        e.stopPropagation();
+        selectItem(item);
+
+        if (handle) {
+          e.preventDefault();
+          startResize(e, item, handle.dataset.dir);
+        } else {
+          e.preventDefault();
+          startMove(e, item);
+        }
+      }
+
+      function onItemDblClick(e) {
+        e.stopPropagation();
+        const item = e.currentTarget;
+        selectItem(item);
+        toggleCropMode(item);
+      }
+
+      function onItemWheel(e) {
+        const item = e.currentTarget;
+        if (!item.classList.contains('crop-mode')) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        const img = item.querySelector('img');
+        const natW = parseFloat(item.dataset.naturalW);
+        const natH = parseFloat(item.dataset.naturalH);
+        const frameW = item.offsetWidth;
+        const frameH = item.offsetHeight;
+        const minScale = Math.max(frameW / natW, frameH / natH); // cover minimum
+
+        let scale = parseFloat(item.dataset.imgScale);
+        let x = parseFloat(item.dataset.imgX);
+        let y = parseFloat(item.dataset.imgY);
+
+        // zoom around cursor
+        const rect = item.getBoundingClientRect();
+        const s = pageScale();
+        const cx = (e.clientX - rect.left) / s;
+        const cy = (e.clientY - rect.top) / s;
+
+        const factor = e.deltaY < 0 ? 1.08 : 0.92;
+        const newScale = clamp(scale * factor, minScale, minScale * 6);
+
+        // adjust x/y so the point under cursor stays put
+        const ratio = newScale / scale;
+        x = cx - (cx - x) * ratio;
+        y = cy - (cy - y) * ratio;
+
+        // constrain
+        const imgW = natW * newScale;
+        const imgH = natH * newScale;
+        if (x > 0) x = 0;
+        if (y > 0) y = 0;
+        if (x + imgW < frameW) x = frameW - imgW;
+        if (y + imgH < frameH) y = frameH - imgH;
+
+        item.dataset.imgScale = String(newScale);
+        item.dataset.imgX = String(x);
+        item.dataset.imgY = String(y);
+        applyImageTransform(item, img);
+      }
+
+      // ---------- Move ----------
+      function startMove(e, item) {
+        const scale = pageScale();
+        dragState = {
+          type: 'move',
+          item,
+          startMouseX: e.clientX,
+          startMouseY: e.clientY,
+          startLeft: item.offsetLeft,
+          startTop: item.offsetTop,
+          scale
+        };
+        bindDrag();
+      }
+
+      // ---------- Resize ----------
+      function startResize(e, item, dir) {
+        const scale = pageScale();
+        dragState = {
+          type: 'resize',
+          item,
+          dir,
+          startMouseX: e.clientX,
+          startMouseY: e.clientY,
+          startLeft: item.offsetLeft,
+          startTop: item.offsetTop,
+          startW: item.offsetWidth,
+          startH: item.offsetHeight,
+          scale,
+          aspect: item.offsetWidth / item.offsetHeight
+        };
+        bindDrag();
+      }
+
+      // ---------- Crop pan ----------
+      function startCropPan(e, item) {
+        const scale = pageScale();
+        dragState = {
+          type: 'crop',
+          item,
+          startMouseX: e.clientX,
+          startMouseY: e.clientY,
+          startX: parseFloat(item.dataset.imgX) || 0,
+          startY: parseFloat(item.dataset.imgY) || 0,
+          scale
+        };
+        bindDrag();
+      }
+
+      function bindDrag() {
+        document.addEventListener('mousemove', onDragMove);
+        document.addEventListener('mouseup', onDragEnd);
+      }
+      function unbindDrag() {
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+
+      function onDragMove(e) {
+        if (!dragState) return;
+        const { type, item, scale } = dragState;
+        const dx = (e.clientX - dragState.startMouseX) / scale;
+        const dy = (e.clientY - dragState.startMouseY) / scale;
+
+        if (type === 'move') {
+          let left = dragState.startLeft + dx;
+          let top = dragState.startTop + dy;
+          // soft bounds (allow a bit outside but keep reachable)
+          const minVisible = 40;
+          left = clamp(left, -item.offsetWidth + minVisible, page.offsetWidth - minVisible);
+          top = clamp(top, -item.offsetHeight + minVisible, page.offsetHeight - minVisible);
+          item.style.left = left + 'px';
+          item.style.top = top + 'px';
+          positionToolbar();
+        } else if (type === 'resize') {
+          handleResize(dx, dy);
+        } else if (type === 'crop') {
+          handleCropPan(dx, dy);
+        }
+      }
+
+      function handleResize(dx, dy) {
+        const { item, dir, startLeft, startTop, startW, startH } = dragState;
+        let left = startLeft;
+        let top = startTop;
+        let w = startW;
+        let h = startH;
+
+        // Preserve aspect ratio for corner handles, free for edge handles
+        const isCorner = ['nw','ne','sw','se'].includes(dir);
+        const keepAspect = isCorner;
+
+        if (dir.includes('e')) w = startW + dx;
+        if (dir.includes('s')) h = startH + dy;
+        if (dir.includes('w')) { w = startW - dx; left = startLeft + dx; }
+        if (dir.includes('n')) { h = startH - dy; top = startTop + dy; }
+
+        // minimum size
+        const minSize = 40;
+        if (w < minSize) {
+          if (dir.includes('w')) left = startLeft + startW - minSize;
+          w = minSize;
+        }
+        if (h < minSize) {
+          if (dir.includes('n')) top = startTop + startH - minSize;
+          h = minSize;
+        }
+
+        if (keepAspect) {
+          const aspect = dragState.aspect;
+          if (dir === 'e' || dir === 'w') {
+            h = w / aspect;
+          } else if (dir === 'n' || dir === 's') {
+            w = h * aspect;
+          } else {
+            // corner: drive by the dominant axis
+            if (Math.abs(dx) > Math.abs(dy)) {
+              h = w / aspect;
+            } else {
+              w = h * aspect;
+            }
+            // adjust origin for north/west corners
+            if (dir === 'nw') { left = startLeft + startW - w; top = startTop + startH - h; }
+            if (dir === 'ne') { top = startTop + startH - h; }
+            if (dir === 'sw') { left = startLeft + startW - w; }
+          }
+        }
+
+        // apply
+        item.style.left = left + 'px';
+        item.style.top = top + 'px';
+        item.style.width = w + 'px';
+        item.style.height = h + 'px';
+
+        // In normal mode, keep image covering the frame
+        if (!item.classList.contains('crop-mode')) {
+          fitImageToFrame(item);
+        } else {
+          constrainCrop(item);
+        }
+        positionToolbar();
+      }
+
+      function handleCropPan(dx, dy) {
+        const { item, startX, startY } = dragState;
+        item.dataset.imgX = String(startX + dx);
+        item.dataset.imgY = String(startY + dy);
+        constrainCrop(item);
+        applyImageTransform(item);
+      }
+
+      function constrainCrop(item) {
+        const natW = parseFloat(item.dataset.naturalW);
+        const natH = parseFloat(item.dataset.naturalH);
+        const frameW = item.offsetWidth;
+        const frameH = item.offsetHeight;
+        const minScale = Math.max(frameW / natW, frameH / natH);
+        let scale = parseFloat(item.dataset.imgScale);
+        if (scale < minScale) scale = minScale;
+        let x = parseFloat(item.dataset.imgX);
+        let y = parseFloat(item.dataset.imgY);
+        const imgW = natW * scale;
+        const imgH = natH * scale;
+        if (x > 0) x = 0;
+        if (y > 0) y = 0;
+        if (x + imgW < frameW) x = frameW - imgW;
+        if (y + imgH < frameH) y = frameH - imgH;
+        if (imgW < frameW) x = (frameW - imgW) / 2;
+        if (imgH < frameH) y = (frameH - imgH) / 2;
+        item.dataset.imgScale = String(scale);
+        item.dataset.imgX = String(x);
+        item.dataset.imgY = String(y);
+      }
+
+      function onDragEnd() {
+        dragState = null;
+        unbindDrag();
+      }
+
+      // ---------- Crop mode ----------
+      function toggleCropMode(item) {
+        if (item.classList.contains('crop-mode')) {
+          exitCropMode(item);
+        } else {
+          enterCropMode(item);
+        }
+        positionToolbar();
+      }
+
+      function enterCropMode(item) {
+        // only one at a time
+        page.querySelectorAll('.page-item.crop-mode').forEach(el => {
+          if (el !== item) el.classList.remove('crop-mode');
+        });
+        item.classList.add('crop-mode');
+        item.style.zIndex = ++zCounter;
+        positionToolbar();
+      }
+
+      function exitCropMode(item) {
+        if (!item.classList.contains('crop-mode')) return;
+        item.classList.remove('crop-mode');
+        constrainCrop(item);
+        applyImageTransform(item);
+      }
+
+      // ---------- Toolbar actions ----------
+      toolCrop.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (selectedItem) toggleCropMode(selectedItem);
+      });
+      toolFront.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (selectedItem) { selectedItem.style.zIndex = ++zCounter; }
+      });
+      toolBack.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (selectedItem) {
+          // find min z
+          let min = Infinity;
+          page.querySelectorAll('.page-item').forEach(el => {
+            min = Math.min(min, parseInt(el.style.zIndex || 10, 10));
+          });
+          selectedItem.style.zIndex = min - 1;
+        }
+      });
+      toolDelete.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteSelected();
+      });
+
+      function deleteSelected() {
+        if (!selectedItem) return;
+        const item = selectedItem;
+        deselectItem(false);
+        item.remove();
+        updateCount();
+      }
+
+      // ---------- Keyboard ----------
+      document.addEventListener('keydown', (e) => {
+        if (e.target.matches('input, textarea, [contenteditable="true"]')) return;
+        if (e.key === 'Escape') {
+          if (selectedItem && selectedItem.classList.contains('crop-mode')) {
+            exitCropMode(selectedItem);
+            positionToolbar();
+          } else {
+            deselectItem();
+          }
+        }
+        if ((e.key === 'Delete' || e.key === 'Backspace') && selectedItem) {
+          // Don't delete if in crop mode and user might be confused; still allow
+          if (selectedItem.classList.contains('crop-mode')) {
+            // exit crop mode first is safer, but user expects delete
+          }
+          e.preventDefault();
+          deleteSelected();
+        }
+      });
+
+      // ---------- File input ----------
+      btnAdd.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []);
+        files.forEach(f => addImageFromFile(f, null));
+        fileInput.value = '';
+      });
+
+      // ---------- Drag and drop ----------
+      function getDropPoint(e) {
+        const rect = page.getBoundingClientRect();
+        const scale = pageScale();
+        return {
+          x: (e.clientX - rect.left) / scale,
+          y: (e.clientY - rect.top) / scale
+        };
+      }
+
+      page.addEventListener('dragenter', (e) => {
+        if (hasImageDrag(e)) { e.preventDefault(); page.classList.add('dragover'); }
+      });
+      page.addEventListener('dragover', (e) => {
+        if (hasImageDrag(e)) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          page.classList.add('dragover');
+        }
+      });
+      page.addEventListener('dragleave', (e) => {
+        // only remove when leaving the page itself
+        if (!page.contains(e.relatedTarget)) {
+          page.classList.remove('dragover');
+        }
+      });
+      page.addEventListener('drop', (e) => {
+        e.preventDefault();
+        page.classList.remove('dragover');
+        const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
+        if (files.length === 0) return;
+        const point = getDropPoint(e);
+        files.forEach((file, i) => {
+          // offset multiple drops slightly
+          const p = { x: point.x + i * 20, y: point.y + i * 20 };
+          addImageFromFile(file, p);
+        });
+      });
+
+      // Also allow dropping on the whole window (convenience)
+      window.addEventListener('dragover', (e) => {
+        if (hasImageDrag(e)) e.preventDefault();
+      });
+      window.addEventListener('drop', (e) => {
+        // if dropped outside the page but within window, still add to center
+        if (e.target.closest('#page')) return; // page handler takes care of it
+        if (!hasImageDrag(e)) return;
+        e.preventDefault();
+        const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
+        files.forEach(f => addImageFromFile(f, null));
+      });
+
+      function hasImageDrag(e) {
+        if (!e.dataTransfer) return false;
+        const types = Array.from(e.dataTransfer.types || []);
+        if (types.includes('Files')) return true;
+        return false;
+      }
+
+      // ---------- Layouts ----------
+      document.querySelectorAll('.layout-btn[data-layout]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyLayout(btn.dataset.layout);
+        });
+      });
+
+      // ---------- Clear ----------
+      btnClear.addEventListener('click', () => {
+        const items = page.querySelectorAll('.page-item');
+        if (items.length === 0) return;
+        if (!confirm('Remove all images from the page?')) return;
+        deselectItem(false);
+        items.forEach(el => el.remove());
+        updateCount();
+        showToast('Page cleared');
+      });
+
+      // ---------- Export ----------
+      async function exportAsPng() {
+        await exportPage('png');
+      }
+      async function exportAsPdf() {
+        await exportPage('pdf');
+      }
+
+      async function exportPage(format) {
+        const items = page.querySelectorAll('.page-item');
+        if (items.length === 0) {
+          showToast('Add at least one image before exporting');
+          return;
+        }
+
+        // Prepare: deselect, remove transforms for clean capture
+        const prevSelected = selectedItem;
+        if (selectedItem) {
+          exitCropMode(selectedItem);
+          selectedItem.classList.remove('selected');
+        }
+        hideToolbar();
+        page.classList.add('exporting');
+
+        // Temporarily remove page transform for full-res capture
+        const prevTransform = page.style.transform;
+        const prevMarginBottom = page.style.marginBottom;
+        page.style.transform = 'none';
+        page.style.marginBottom = '';
+
+        // Wait a frame for layout
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        const btn = format === 'pdf' ? btnExportPdf : btnExportPng;
+        const prevLabel = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Exporting…';
+
+        try {
+          const canvas = await html2canvas(page, {
+            scale: 3, // high res (~300 DPI equivalent for A4 width)
+            useCORS: true,
+            allowTaint: false,
+            backgroundColor: '#ffffff',
+            logging: false,
+            width: page.offsetWidth,
+            height: page.offsetHeight,
+            windowWidth: page.offsetWidth,
+            windowHeight: page.offsetHeight
+          });
+
+          const filenameBase = 'a4-page-' + new Date().toISOString().slice(0, 10);
+
+          if (format === 'png') {
+            const link = document.createElement('a');
+            link.download = filenameBase + '.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('PNG exported');
+          } else {
+            const { jsPDF } = window.jspdf;
+            const portrait = isPortrait();
+            const pdf = new jsPDF({
+              orientation: portrait ? 'portrait' : 'landscape',
+              unit: 'mm',
+              format: 'a4'
+            });
+            const pageW = portrait ? 210 : 297;
+            const pageH = portrait ? 297 : 210;
+            const imgData = canvas.toDataURL('image/jpeg', 0.95);
+            pdf.addImage(imgData, 'JPEG', 0, 0, pageW, pageH, undefined, 'FAST');
+            pdf.save(filenameBase + '.pdf');
+            showToast('PDF exported');
+          }
+        } catch (err) {
+          console.error('Export failed', err);
+          showToast('Export failed. See console for details.');
+        } finally {
+          // restore
+          page.classList.remove('exporting');
+          page.style.transform = prevTransform;
+          page.style.marginBottom = prevMarginBottom;
+          if (prevSelected) {
+            selectedItem = prevSelected;
+            selectedItem.classList.add('selected');
+            positionToolbar();
+          }
+          btn.disabled = false;
+          btn.textContent = prevLabel;
+          fitPage();
+        }
+      }
+
+      btnExportPng.addEventListener('click', exportAsPng);
+      btnExportPdf.addEventListener('click', exportAsPdf);
+
+      // ---------- Init ----------
+      fitPage();
+      updateCount();
+
+      // Helpful: focus page so keyboard works after click
+      page.addEventListener('mousedown', () => page.focus({ preventScroll: true }));
+    })();
+  </script>
+</body>
+</html>

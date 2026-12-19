@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LKG Fun Quiz - Animals & Shapes</title>
+  <style>
+    :root {
+      --bg1: #fff7d6;
+      --bg2: #dff3ff;
+      --card: #ffffff;
+      --ink: #2b2b2b;
+      --accent: #ff8a3d;
+      --accent2: #6c63ff;
+      --good: #2ecc71;
+      --bad: #ff6b6b;
+      --shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+    }
+    body {
+      margin: 0;
+      font-family: "Comic Sans MS", "Trebuchet MS", "Verdana", sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--bg2) 0%, var(--bg1) 100%);
+      height: 100dvh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+    }
+    .app {
+      width: min(980px, 100%);
+      max-height: calc(100dvh - 24px);
+      background: var(--card);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 20px 20px 20px;
+      position: relative;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+    .app::before, .app::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.18;
+      pointer-events: none;
+    }
+    .app::before { width: 220px; height: 220px; background: #ffb703; top: -70px; right: -50px; }
+    .app::after { width: 180px; height: 180px; background: #6c63ff; bottom: -60px; left: -40px; }
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(28px, 5vw, 44px);
+      text-align: center;
+      color: #ff6a00;
+      letter-spacing: 0.5px;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: clamp(16px, 2.6vw, 22px);
+      margin: 0 0 18px;
+      color: #555;
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .hero { text-align: center; padding: 10px 10px 6px; }
+    .hero-emoji {
+      font-size: clamp(52px, 9vw, 100px);
+      line-height: 1.1;
+      margin: 8px 0 8px;
+      filter: drop-shadow(0 6px 6px rgba(0,0,0,0.1));
+    }
+    .info-pills {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 16px 0 22px;
+    }
+    .pill {
+      background: #f3f6ff; border: 2px solid #e3e8ff; color: #4a4a8a;
+      padding: 10px 16px; border-radius: 999px; font-size: 16px; font-weight: 700;
+    }
+    .btn {
+      appearance: none; border: none; border-radius: 18px; padding: 16px 28px;
+      font-size: 22px; font-weight: 800; font-family: inherit; cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.12);
+    }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.02); }
+    .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.12); }
+    .btn-primary {
+      background: linear-gradient(180deg, #ffb347, #ff8a3d); color: #fff;
+      min-width: 240px; font-size: 26px; padding: 18px 34px;
+    }
+    .btn-secondary {
+      background: #eef1ff; color: #4a4a8a; box-shadow: 0 4px 0 rgba(0,0,0,0.08);
+      font-size: 18px; padding: 12px 20px;
+    }
+    .center { text-align: center; }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .progress-wrap { flex: 1 1 260px; min-width: 200px; }
+    .progress-label {
+      font-size: 16px; font-weight: 700; color: #666; margin-bottom: 6px;
+      display: flex; justify-content: space-between;
+    }
+    .progress {
+      width: 100%; height: 16px; background: #f0f0f0; border-radius: 999px;
+      overflow: hidden; border: 2px solid #eee;
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #7bdff2, #6c63ff, #ff8a3d);
+      border-radius: 999px; transition: width 0.35s ease;
+    }
+    .score-badge {
+      background: #fff6e6; border: 2px solid #ffe2a8; color: #b86a00;
+      padding: 10px 16px; border-radius: 14px; font-size: 18px; font-weight: 800; white-space: nowrap;
+    }
+    .sound-toggle {
+      background: #f0f7ff; border: 2px solid #d7eaff; color: #2a6fb0;
+      padding: 10px 14px; border-radius: 14px; font-size: 16px; font-weight: 800;
+      cursor: pointer; font-family: inherit;
+    }
+    .question-card {
+      background: linear-gradient(180deg, #fffdf5, #fff);
+      border: 3px solid #ffe9b8; border-radius: 24px;
+      padding: 14px 14px 8px; text-align: center; margin-bottom: 12px;
+    }
+    .q-number {
+      display: inline-block; background: #6c63ff; color: #fff; padding: 6px 14px;
+      border-radius: 999px; font-size: 15px; font-weight: 800; margin-bottom: 8px;
+    }
+    .question-text {
+      font-size: clamp(24px, 4vw, 36px); margin: 6px 0 8px; color: #333; line-height: 1.25;
+    }
+    .visual {
+      min-height: 140px; display: flex; align-items: center; justify-content: center; margin: 6px 0 4px;
+    }
+    .visual .emoji {
+      font-size: clamp(90px, 16vw, 150px); line-height: 1;
+      filter: drop-shadow(0 8px 10px rgba(0,0,0,0.12)); animation: popIn 0.35s ease;
+    }
+    .visual svg {
+      width: min(220px, 55vw); height: min(220px, 55vw);
+      filter: drop-shadow(0 8px 10px rgba(0,0,0,0.12)); animation: popIn 0.35s ease;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      70% { transform: scale(1.05); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .listen-row { margin: 4px 0 6px; }
+    .listen-btn {
+      background: #eef9f1; border: 2px solid #bfe8cd; color: #1e8f4e;
+      padding: 10px 18px; border-radius: 999px; font-size: 18px; font-weight: 800;
+      cursor: pointer; font-family: inherit;
+    }
+    .listen-btn:hover { filter: brightness(0.98); }
+    .options {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px;
+    }
+    .option {
+      background: #f7f8ff; border: 3px solid #dfe3ff; border-radius: 20px;
+      padding: 14px 12px; font-size: clamp(20px, 3vw, 28px); font-weight: 800;
+      font-family: inherit; color: #333; cursor: pointer; min-height: 68px;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.06); line-height: 1.2;
+    }
+    .option:hover:not(:disabled) { transform: translateY(-2px); background: #eef1ff; }
+    .option:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.06); }
+    .option:disabled { cursor: default; }
+    .option.correct { background: #e9fbef; border-color: #5fd38d; color: #1e7a43; }
+    .option.wrong { background: #fff0f0; border-color: #ff9a9a; color: #c0392b; }
+    .option.dim { opacity: 0.65; }
+    .feedback {
+      min-height: 40px; margin-top: 14px; text-align: center;
+      font-size: clamp(20px, 3.5vw, 30px); font-weight: 800;
+    }
+    .feedback.good { color: #1e9c55; }
+    .feedback.bad { color: #e05252; }
+    .nav-row {
+      display: flex; justify-content: center; gap: 12px; margin-top: 10px;
+      min-height: 60px; align-items: center; flex-wrap: wrap;
+    }
+    .next-btn {
+      background: linear-gradient(180deg, #7ed957, #45b649); color: #fff; display: none;
+    }
+    .next-btn.show { display: inline-block; }
+    .auto-note { text-align:center; color:#888; font-size:14px; min-height:18px; margin-top:4px; }
+
+    .result-card { text-align: center; padding: 10px 10px 0; }
+    .trophy { font-size: clamp(70px, 12vw, 130px); line-height: 1.1; margin: 10px 0; animation: popIn 0.5s ease; }
+    .score-big { font-size: clamp(34px, 6vw, 56px); font-weight: 900; color: #ff6a00; margin: 8px 0; }
+    .score-msg { font-size: clamp(20px, 3.5vw, 30px); color: #444; margin: 10px 0 18px; line-height: 1.4; }
+    .stars { font-size: clamp(28px, 5vw, 44px); margin: 8px 0 6px; letter-spacing: 4px; min-height: 48px; }
+    .result-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+    .review {
+      margin-top: 22px; text-align: left; background: #fafaff; border: 2px solid #ececff;
+      border-radius: 18px; padding: 14px 16px; max-height: 280px; overflow: auto;
+    }
+    .review h3 { margin: 0 0 10px; font-size: 20px; color: #555; text-align: center; }
+    .review-item { padding: 8px 4px; border-bottom: 1px dashed #e5e5f0; font-size: 17px; line-height: 1.4; }
+    .review-item:last-child { border-bottom: none; }
+    .review-item .ok { color: #1e9c55; font-weight: 800; }
+    .review-item .no { color: #e05252; font-weight: 800; }
+    .footer-note { text-align: center; margin-top: 18px; color: #888; font-size: 14px; }
+
+    @media (max-width: 640px) {
+      .app { padding: 18px 14px 22px; border-radius: 22px; }
+      .options { grid-template-columns: 1fr; }
+      .option { min-height: 68px; padding: 16px 14px; }
+      .topbar { gap: 8px; }
+      .score-badge { font-size: 16px; padding: 8px 12px; }
+      .sound-toggle { padding: 8px 10px; font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="main">
+    <h1>🌈 LKG Fun Quiz 🌈</h1>
+    <p class="subtitle">Learn Animals & Shapes with fun!</p>
+
+    <div id="start-screen" class="screen active">
+      <div class="hero">
+        <div class="hero-emoji" aria-hidden="true">🦁 🔺 🐘 ⭐</div>
+        <p style="font-size:22px; color:#555; margin:8px 0 4px;">Hello little star! Are you ready to play?</p>
+        <div class="info-pills">
+          <span class="pill">📝 15 Random Questions</span>
+          <span class="pill">📚 From 150+ Question Library</span>
+          <span class="pill">🐾 Animals & 🔷 Shapes</span>
+          <span class="pill">🔊 Sound On</span>
+        </div>
+        <div class="center">
+          <button class="btn btn-primary" id="start-btn">▶ Start Quiz</button>
+        </div>
+        <p style="margin-top:18px; color:#777; font-size:16px;">Tip: Every time you refresh or play again, you get new questions!</p>
+      </div>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+      <div class="topbar">
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span id="progress-text">Question 1 of 15</span>
+            <span id="progress-percent">0%</span>
+          </div>
+          <div class="progress" aria-label="Quiz progress">
+            <div class="progress-bar" id="progress-bar"></div>
+          </div>
+        </div>
+        <div class="score-badge" id="score-badge">⭐ Score: 0</div>
+        <button class="sound-toggle" id="sound-toggle" aria-pressed="true" title="Turn sound on or off">🔊 Sound: ON</button>
+      </div>
+
+      <div class="question-card">
+        <div class="q-number" id="q-number">Question 1</div>
+        <div class="question-text" id="question-text">Which animal is this?</div>
+        <div class="visual" id="visual" aria-live="polite"></div>
+        <div class="listen-row">
+          <button class="listen-btn" id="listen-btn">🔊 Listen</button>
+        </div>
+      </div>
+
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback" aria-live="polite"></div>
+      <div class="nav-row">
+        <button class="btn next-btn" id="next-btn">Next ➜</button>
+      </div>
+      <div class="auto-note" id="auto-note"></div>
+    </div>
+
+    <div id="result-screen" class="screen">
+      <div class="result-card">
+        <div class="trophy" id="trophy">🏆</div>
+        <h2 style="font-size:clamp(28px,5vw,42px); margin:0; color:#6c63ff;">Quiz Finished!</h2>
+        <div class="score-big" id="final-score">0 / 15</div>
+        <div class="stars" id="stars"></div>
+        <div class="score-msg" id="score-msg"></div>
+        <div class="result-actions">
+          <button class="btn btn-primary" id="play-again-btn">🔁 Play Again</button>
+          <button class="btn btn-secondary" id="review-btn">📋 Show Answers</button>
+        </div>
+        <div class="review" id="review" style="display:none;">
+          <h3>Your Answers</h3>
+          <div id="review-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="footer-note">Made with love for little learners 💛</p>
+  </div>
+
+  <script>
+    // =========================
+    // CONFIG
+    // =========================
+    const QUIZ_SIZE = 15;
+
+    // =========================
+    // UTILITIES
+    // =========================
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    function pickRandom(arr, n, exclude) {
+      const pool = arr.filter(x => x !== exclude);
+      return shuffle(pool).slice(0, n);
+    }
+    function escapeHtml(str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+    }
+
+    // =========================
+    // SHAPE RENDERING
+    // =========================
+    function svgWrap(inner, label) {
+      return '<svg viewBox="0 0 200 200" role="img" aria-label="' + label + '" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
+    }
+    function grad(id, c1, c2) {
+      return '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="' + c1 + '"/><stop offset="100%" stop-color="' + c2 + '"/></linearGradient></defs>';
+    }
+
+    const SHAPE_COLORS = [
+      { name: 'red',    c1: '#ffb3b3', c2: '#ff4d4d', stroke: '#d62828' },
+      { name: 'blue',   c1: '#a0d8ff', c2: '#3a86ff', stroke: '#1d4ed8' },
+      { name: 'green',  c1: '#b7f0ad', c2: '#43aa5a', stroke: '#2f855a' },
+      { name: 'yellow', c1: '#fff3a3', c2: '#f9c74f', stroke: '#d4a017' },
+      { name: 'purple', c1: '#e0b3ff', c2: '#9b5de5', stroke: '#7b2cbf' },
+      { name: 'orange', c1: '#ffd6a5', c2: '#ff922b', stroke: '#e67700' }
+    ];
+
+    const SHAPE_DEFS = [
+      { name: 'Circle', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<circle cx="100" cy="100" r="78" fill="url(#'+id+')" stroke="'+s+'" stroke-width="6"/>' },
+      { name: 'Square', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<rect x="28" y="28" width="144" height="144" rx="14" fill="url(#'+id+')" stroke="'+s+'" stroke-width="6"/>' },
+      { name: 'Rectangle', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<rect x="18" y="50" width="164" height="100" rx="14" fill="url(#'+id+')" stroke="'+s+'" stroke-width="6"/>' },
+      { name: 'Triangle', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<polygon points="100,20 182,170 18,170" fill="url(#'+id+')" stroke="'+s+'" stroke-width="6" stroke-linejoin="round"/>' },
+      { name: 'Star', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<polygon points="100,18 122,72 180,74 132,108 150,164 100,130 50,164 68,108 20,74 78,72" fill="url(#'+id+')" stroke="'+s+'" stroke-width="5" stroke-linejoin="round"/>' },
+      { name: 'Oval', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<ellipse cx="100" cy="100" rx="88" ry="58" fill="url(#'+id+')" stroke="'+s+'" stroke-width="6"/>' },
+      { name: 'Diamond', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<polygon points="100,15 170,100 100,185 30,100" fill="url(#'+id+')" stroke="'+s+'" stroke-width="6" stroke-linejoin="round"/>' },
+      { name: 'Heart', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<path d="M100 170 L38 112 C10 84 18 42 52 32 C72 26 92 34 100 52 C108 34 128 26 148 32 C182 42 190 84 162 112 Z" fill="url(#'+id+')" stroke="'+s+'" stroke-width="6" stroke-linejoin="round"/>' },
+      { name: 'Pentagon', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<polygon points="100,20 178,76 148,168 52,168 22,76" fill="url(#'+id+')" stroke="'+s+'" stroke-width="6" stroke-linejoin="round"/>' },
+      { name: 'Hexagon', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<polygon points="100,18 170,58 170,142 100,182 30,142 30,58" fill="url(#'+id+')" stroke="'+s+'" stroke-width="6" stroke-linejoin="round"/>' },
+      { name: 'Moon', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<path d="M120 25 A75 75 0 1 0 120 175 A58 58 0 1 1 120 25 Z" fill="url(#'+id+')" stroke="'+s+'" stroke-width="6"/>' },
+      { name: 'Ring', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<circle cx="100" cy="100" r="72" fill="none" stroke="url(#'+id+')" stroke-width="26"/><circle cx="100" cy="100" r="72" fill="none" stroke="'+s+'" stroke-width="3"/>' },
+      { name: 'Semicircle', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<path d="M20 120 A80 80 0 0 1 180 120 Z" fill="url(#'+id+')" stroke="'+s+'" stroke-width="6" stroke-linejoin="round"/><line x1="20" y1="120" x2="180" y2="120" stroke="'+s+'" stroke-width="6"/>' },
+      { name: 'Cross', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<polygon points="80,20 120,20 120,80 180,80 180,120 120,120 120,180 80,180 80,120 20,120 20,80 80,80" fill="url(#'+id+')" stroke="'+s+'" stroke-width="6" stroke-linejoin="round"/>' },
+      { name: 'Arrow', draw: (id, c, s) => grad(id,c.c1,c.c2) + '<polygon points="100,20 170,85 135,85 135,175 65,175 65,85 30,85" fill="url(#'+id+')" stroke="'+s+'" stroke-width="6" stroke-linejoin="round"/>' }
+    ];
+
+    function makeShapeSvg(shapeDef, color, idx) {
+      const id = 'g_' + shapeDef.name.toLowerCase() + '_' + idx;
+      return svgWrap(shapeDef.draw(id, color, color.stroke), shapeDef.name);
+    }
+    // =========================
+    // QUESTION LIBRARY (150+)
+    // Each question: { id, type, prompt, display, answer, options }
+    // =========================
+    const LIBRARY = [];
+
+    // ---------- Animals (75) ----------
+    const ANIMALS = [
+      { name: 'Elephant', emoji: '🐘' },
+      { name: 'Rabbit', emoji: '🐰' },
+      { name: 'Ant', emoji: '🐜' },
+      { name: 'Dog', emoji: '🐶' },
+      { name: 'Cat', emoji: '🐱' },
+      { name: 'Lion', emoji: '🦁' },
+      { name: 'Tiger', emoji: '🐯' },
+      { name: 'Monkey', emoji: '🐵' },
+      { name: 'Fish', emoji: '🐟' },
+      { name: 'Bird', emoji: '🐦' },
+      { name: 'Cow', emoji: '🐮' },
+      { name: 'Horse', emoji: '🐴' },
+      { name: 'Frog', emoji: '🐸' },
+      { name: 'Duck', emoji: '🦆' },
+      { name: 'Bear', emoji: '🐻' },
+      { name: 'Panda', emoji: '🐼' },
+      { name: 'Pig', emoji: '🐷' },
+      { name: 'Sheep', emoji: '🐑' },
+      { name: 'Goat', emoji: '🐐' },
+      { name: 'Hen', emoji: '🐔' },
+      { name: 'Rooster', emoji: '🐓' },
+      { name: 'Turtle', emoji: '🐢' },
+      { name: 'Snake', emoji: '🐍' },
+      { name: 'Crocodile', emoji: '🐊' },
+      { name: 'Whale', emoji: '🐳' },
+      { name: 'Dolphin', emoji: '🐬' },
+      { name: 'Octopus', emoji: '🐙' },
+      { name: 'Butterfly', emoji: '🦋' },
+      { name: 'Bee', emoji: '🐝' },
+      { name: 'Ladybug', emoji: '🐞' },
+      { name: 'Snail', emoji: '🐌' },
+      { name: 'Camel', emoji: '🐪' },
+      { name: 'Zebra', emoji: '🦓' },
+      { name: 'Giraffe', emoji: '🦒' },
+      { name: 'Kangaroo', emoji: '🦘' },
+      { name: 'Mouse', emoji: '🐭' },
+      { name: 'Fox', emoji: '🦊' },
+      { name: 'Wolf', emoji: '🐺' },
+      { name: 'Deer', emoji: '🦌' },
+      { name: 'Squirrel', emoji: '🐿️' },
+      { name: 'Hedgehog', emoji: '🦔' },
+      { name: 'Bat', emoji: '🦇' },
+      { name: 'Owl', emoji: '🦉' },
+      { name: 'Parrot', emoji: '🦜' },
+      { name: 'Penguin', emoji: '🐧' },
+      { name: 'Peacock', emoji: '🦚' },
+      { name: 'Eagle', emoji: '🦅' },
+      { name: 'Flamingo', emoji: '🦩' },
+      { name: 'Swan', emoji: '🦢' },
+      { name: 'Shark', emoji: '🦈' },
+      { name: 'Crab', emoji: '🦀' },
+      { name: 'Lobster', emoji: '🦞' },
+      { name: 'Shrimp', emoji: '🦐' },
+      { name: 'Starfish', emoji: '⭐' }, // will be used as animal-like sea star context? better skip as shape-like
+      { name: 'Hippo', emoji: '🦛' },
+      { name: 'Rhino', emoji: '🦏' },
+      { name: 'Gorilla', emoji: '🦍' },
+      { name: 'Leopard', emoji: '🐆' },
+      { name: 'Buffalo', emoji: '🐃' },
+      { name: 'Ox', emoji: '🐂' },
+      { name: 'Donkey', emoji: '🫏' },
+      { name: 'Llama', emoji: '🦙' },
+      { name: 'Turkey', emoji: '🦃' },
+      { name: 'Pigeon', emoji: '🕊️' },
+      { name: 'Chick', emoji: '🐥' },
+      { name: 'Seal', emoji: '🦭' },
+      { name: 'Otter', emoji: '🦦' },
+      { name: 'Koala', emoji: '🐨' },
+      { name: 'Hamster', emoji: '🐹' },
+      { name: 'Raccoon', emoji: '🦝' },
+      { name: 'Badger', emoji: '🦡' },
+      { name: 'Mole', emoji: '🦦' }, // avoid duplicate emoji confusion
+      { name: 'Caterpillar', emoji: '🐛' },
+      { name: 'Honeybee', emoji: '🐝' },
+      { name: 'Dragon', emoji: '🐉' }
+    ];
+
+    // Clean up: remove ambiguous/duplicate/problematic entries and keep 75 clean ones
+    const CLEAN_ANIMALS = [
+      { name: 'Elephant', emoji: '🐘' },
+      { name: 'Rabbit', emoji: '🐰' },
+      { name: 'Ant', emoji: '🐜' },
+      { name: 'Dog', emoji: '🐶' },
+      { name: 'Cat', emoji: '🐱' },
+      { name: 'Lion', emoji: '🦁' },
+      { name: 'Tiger', emoji: '🐯' },
+      { name: 'Monkey', emoji: '🐵' },
+      { name: 'Fish', emoji: '🐟' },
+      { name: 'Bird', emoji: '🐦' },
+      { name: 'Cow', emoji: '🐮' },
+      { name: 'Horse', emoji: '🐴' },
+      { name: 'Frog', emoji: '🐸' },
+      { name: 'Duck', emoji: '🦆' },
+      { name: 'Bear', emoji: '🐻' },
+      { name: 'Panda', emoji: '🐼' },
+      { name: 'Pig', emoji: '🐷' },
+      { name: 'Sheep', emoji: '🐑' },
+      { name: 'Goat', emoji: '🐐' },
+      { name: 'Hen', emoji: '🐔' },
+      { name: 'Rooster', emoji: '🐓' },
+      { name: 'Turtle', emoji: '🐢' },
+      { name: 'Snake', emoji: '🐍' },
+      { name: 'Crocodile', emoji: '🐊' },
+      { name: 'Whale', emoji: '🐳' },
+      { name: 'Dolphin', emoji: '🐬' },
+      { name: 'Octopus', emoji: '🐙' },
+      { name: 'Butterfly', emoji: '🦋' },
+      { name: 'Bee', emoji: '🐝' },
+      { name: 'Ladybug', emoji: '🐞' },
+      { name: 'Snail', emoji: '🐌' },
+      { name: 'Camel', emoji: '🐪' },
+      { name: 'Zebra', emoji: '🦓' },
+      { name: 'Giraffe', emoji: '🦒' },
+      { name: 'Kangaroo', emoji: '🦘' },
+      { name: 'Mouse', emoji: '🐭' },
+      { name: 'Fox', emoji: '🦊' },
+      { name: 'Wolf', emoji: '🐺' },
+      { name: 'Deer', emoji: '🦌' },
+      { name: 'Squirrel', emoji: '🐿️' },
+      { name: 'Hedgehog', emoji: '🦔' },
+      { name: 'Bat', emoji: '🦇' },
+      { name: 'Owl', emoji: '🦉' },
+      { name: 'Parrot', emoji: '🦜' },
+      { name: 'Penguin', emoji: '🐧' },
+      { name: 'Peacock', emoji: '🦚' },
+      { name: 'Eagle', emoji: '🦅' },
+      { name: 'Flamingo', emoji: '🦩' },
+      { name: 'Swan', emoji: '🦢' },
+      { name: 'Shark', emoji: '🦈' },
+      { name: 'Crab', emoji: '🦀' },
+      { name: 'Lobster', emoji: '🦞' },
+      { name: 'Shrimp', emoji: '🦐' },
+      { name: 'Hippo', emoji: '🦛' },
+      { name: 'Rhino', emoji: '🦏' },
+      { name: 'Gorilla', emoji: '🦍' },
+      { name: 'Leopard', emoji: '🐆' },
+      { name: 'Buffalo', emoji: '🐃' },
+      { name: 'Ox', emoji: '🐂' },
+      { name: 'Donkey', emoji: '🫏' },
+      { name: 'Llama', emoji: '🦙' },
+      { name: 'Turkey', emoji: '🦃' },
+      { name: 'Dove', emoji: '🕊️' },
+      { name: 'Chick', emoji: '🐥' },
+      { name: 'Seal', emoji: '🦭' },
+      { name: 'Otter', emoji: '🦦' },
+      { name: 'Koala', emoji: '🐨' },
+      { name: 'Hamster', emoji: '🐹' },
+      { name: 'Raccoon', emoji: '🦝' },
+      { name: 'Badger', emoji: '🦡' },
+      { name: 'Caterpillar', emoji: '🐛' },
+      { name: 'Unicorn', emoji: '🦄' },
+      { name: 'Bunny', emoji: '🐇' },
+      { name: 'Chick in Egg', emoji: '🐣' },
+      { name: 'Baby Chick', emoji: '🐤' }
+    ];
+
+    const ANIMAL_NAMES = CLEAN_ANIMALS.map(a => a.name);
+
+    CLEAN_ANIMALS.forEach((a, idx) => {
+      // Main identification question
+      const distractors = pickRandom(ANIMAL_NAMES, 3, a.name);
+      LIBRARY.push({
+        id: 'a_id_' + idx,
+        type: 'animal',
+        prompt: 'Which animal is this?',
+        display: a.emoji,
+        answer: a.name,
+        options: shuffle([a.name, ...distractors])
+      });
+    });
+
+    // Add a few "which one is the ___?" style animal questions for variety (15 more)
+    const PICK_ANIMALS = shuffle(CLEAN_ANIMALS).slice(0, 15);
+    PICK_ANIMALS.forEach((a, idx) => {
+      const others = pickRandom(CLEAN_ANIMALS, 3, a).map(x => x);
+      const choices = shuffle([a, ...others]);
+      LIBRARY.push({
+        id: 'a_pick_' + idx,
+        type: 'animal-pick',
+        prompt: 'Which one is the ' + a.name + '?',
+        displayText: 'Find the ' + a.name + '!',
+        answer: a.emoji,
+        options: choices.map(x => x.emoji)
+      });
+    });
+    // ---------- Shapes (75+) ----------
+    // 15 shapes * 5 variations = 75 shape questions
+    const SHAPE_NAMES = SHAPE_DEFS.map(s => s.name);
+
+    SHAPE_DEFS.forEach((shape, sIdx) => {
+      // 3 identification questions per shape with different colors
+      for (let v = 0; v < 3; v++) {
+        const color = SHAPE_COLORS[(sIdx + v) % SHAPE_COLORS.length];
+        const distractors = pickRandom(SHAPE_NAMES, 3, shape.name);
+        LIBRARY.push({
+          id: 's_id_' + sIdx + '_' + v,
+          type: 'shape',
+          prompt: 'Which shape is this?',
+          display: makeShapeSvg(shape, color, sIdx * 10 + v),
+          answer: shape.name,
+          options: shuffle([shape.name, ...distractors])
+        });
+      }
+
+      // 1 "color + shape" question per shape (e.g. "What color is this circle?" no, keep simple)
+      // Instead: "Find the shape" variant using text prompt and shape image
+      const color2 = SHAPE_COLORS[(sIdx + 4) % SHAPE_COLORS.length];
+      const distractors2 = pickRandom(SHAPE_NAMES, 3, shape.name);
+      LIBRARY.push({
+        id: 's_pick_' + sIdx,
+        type: 'shape',
+        prompt: 'What is the name of this shape?',
+        display: makeShapeSvg(shape, color2, sIdx * 10 + 7),
+        answer: shape.name,
+        options: shuffle([shape.name, ...distractors2])
+      });
+
+      // 1 more identification with different color
+      const color3 = SHAPE_COLORS[(sIdx + 2) % SHAPE_COLORS.length];
+      const distractors3 = pickRandom(SHAPE_NAMES, 3, shape.name);
+      LIBRARY.push({
+        id: 's_idb_' + sIdx,
+        type: 'shape',
+        prompt: 'Can you name this shape?',
+        display: makeShapeSvg(shape, color3, sIdx * 10 + 8),
+        answer: shape.name,
+        options: shuffle([shape.name, ...distractors3])
+      });
+    });
+
+    // Total so far: 75 (animal id) + 15 (animal pick) + 75 (shapes 15*5) = 165
+
+    // =========================
+    // QUIZ STATE
+    // =========================
+    let order = [];
+    let current = 0;
+    let score = 0;
+    let answered = false;
+    let soundOn = true;
+    let userAnswers = [];
+    let audioCtx = null;
+
+    // =========================
+    // ELEMENTS
+    // =========================
+    const startScreen = document.getElementById('start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const startBtn = document.getElementById('start-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const playAgainBtn = document.getElementById('play-again-btn');
+    const reviewBtn = document.getElementById('review-btn');
+    const listenBtn = document.getElementById('listen-btn');
+    const soundToggle = document.getElementById('sound-toggle');
+
+    const progressText = document.getElementById('progress-text');
+    const progressPercent = document.getElementById('progress-percent');
+    const progressBar = document.getElementById('progress-bar');
+    const scoreBadge = document.getElementById('score-badge');
+    const qNumber = document.getElementById('q-number');
+    const questionText = document.getElementById('question-text');
+    const visual = document.getElementById('visual');
+    const optionsEl = document.getElementById('options');
+    const feedback = document.getElementById('feedback');
+
+    const finalScore = document.getElementById('final-score');
+    const scoreMsg = document.getElementById('score-msg');
+    const starsEl = document.getElementById('stars');
+    const trophyEl = document.getElementById('trophy');
+    const reviewEl = document.getElementById('review');
+    const reviewList = document.getElementById('review-list');
+
+    // =========================
+    // SOUND
+    // =========================
+    function ensureAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(type) {
+      if (!soundOn) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      const ctx = audioCtx;
+      const now = ctx.currentTime;
+      function beep(freq, start, duration, vol, wave) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = wave || 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, now + start);
+        gain.gain.exponentialRampToValueAtTime(vol, now + start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + start);
+        osc.stop(now + start + duration + 0.02);
+      }
+      if (type === 'correct') {
+        beep(660, 0, 0.16, 0.25, 'sine');
+        beep(880, 0.14, 0.18, 0.25, 'sine');
+        beep(1100, 0.30, 0.25, 0.22, 'sine');
+      } else if (type === 'wrong') {
+        beep(220, 0, 0.22, 0.18, 'square');
+        beep(160, 0.18, 0.28, 0.16, 'square');
+      } else if (type === 'start') {
+        beep(523, 0, 0.12, 0.18, 'sine');
+        beep(659, 0.12, 0.12, 0.18, 'sine');
+        beep(784, 0.24, 0.18, 0.18, 'sine');
+      } else if (type === 'finish') {
+        beep(523, 0, 0.15, 0.18, 'sine');
+        beep(659, 0.15, 0.15, 0.18, 'sine');
+        beep(784, 0.30, 0.15, 0.18, 'sine');
+        beep(1047, 0.45, 0.35, 0.2, 'sine');
+      }
+    }
+
+    function speak(text) {
+      if (!soundOn) return;
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.9;
+      utter.pitch = 1.1;
+      utter.volume = 1;
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find(v => /en/i.test(v.lang) && /female|samantha|karen|google us english/i.test(v.name))
+        || voices.find(v => /en/i.test(v.lang));
+      if (preferred) utter.voice = preferred;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakCurrentQuestion() {
+      const q = order[current];
+      speak(q.prompt);
+    }
+
+    // =========================
+    // QUIZ FLOW
+    // =========================
+    function showScreen(name) {
+      [startScreen, quizScreen, resultScreen].forEach(s => s.classList.remove('active'));
+      name.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function pickQuizQuestions() {
+      // Pick QUIZ_SIZE random questions from the full library.
+      // Also try to mix animals and shapes for variety.
+      const animals = LIBRARY.filter(q => q.type === 'animal' || q.type === 'animal-pick');
+      const shapes = LIBRARY.filter(q => q.type === 'shape');
+      const animalCount = Math.floor(QUIZ_SIZE / 2); // 7
+      const shapeCount = QUIZ_SIZE - animalCount;    // 8
+      const picked = [
+        ...shuffle(animals).slice(0, animalCount),
+        ...shuffle(shapes).slice(0, shapeCount)
+      ];
+      // Shuffle final order and also shuffle options per question
+      return shuffle(picked).map(q => ({ ...q, options: shuffle(q.options.slice()) }));
+    }
+
+    function startQuiz() {
+      ensureAudio();
+      if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+      order = pickQuizQuestions();
+      current = 0;
+      score = 0;
+      userAnswers = [];
+      answered = false;
+      scoreBadge.textContent = '⭐ Score: 0';
+      reviewEl.style.display = 'none';
+      reviewBtn.textContent = '📋 Show Answers';
+      showScreen(quizScreen);
+      playTone('start');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+      const q = order[current];
+      answered = false;
+      feedback.textContent = '';
+      feedback.className = 'feedback';
+      const autoNote = document.getElementById('auto-note');
+      if (autoNote) autoNote.textContent = '';
+      nextBtn.classList.remove('show');
+      nextBtn.textContent = (current === order.length - 1) ? 'See Score 🎉' : 'Next ➜';
+
+      const total = order.length;
+      const num = current + 1;
+      qNumber.textContent = 'Question ' + num;
+      progressText.textContent = 'Question ' + num + ' of ' + total;
+      const pct = Math.round((current / total) * 100);
+      progressPercent.textContent = pct + '%';
+      progressBar.style.width = pct + '%';
+      questionText.textContent = q.prompt;
+
+      if (q.type === 'animal') {
+        visual.innerHTML = '<div class="emoji" aria-label="animal">' + q.display + '</div>';
+      } else if (q.type === 'animal-pick') {
+        // Show a friendly prompt visual
+        visual.innerHTML = '<div class="emoji" aria-label="find the animal" style="font-size:clamp(60px,10vw,100px)">🔎🐾</div>';
+      } else {
+        visual.innerHTML = q.display;
+      }
+
+      optionsEl.innerHTML = '';
+      q.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.type = 'button';
+        btn.textContent = opt;
+        // For animal-pick, make emoji options bigger
+        if (q.type === 'animal-pick') {
+          btn.style.fontSize = 'clamp(34px, 6vw, 52px)';
+          btn.style.lineHeight = '1.1';
+        }
+        btn.addEventListener('click', () => selectAnswer(opt, btn));
+        optionsEl.appendChild(btn);
+      });
+
+      setTimeout(() => { speak(q.prompt); }, 250);
+    }
+
+    let autoNextTimer = null;
+
+    function selectAnswer(selected, btn) {
+      if (answered) return;
+      answered = true;
+      const q = order[current];
+      const isCorrect = selected === q.answer;
+
+      const buttons = Array.from(optionsEl.querySelectorAll('.option'));
+      buttons.forEach(b => {
+        b.disabled = true;
+        if (b.textContent === q.answer) {
+          b.classList.add('correct');
+        } else if (b === btn && !isCorrect) {
+          b.classList.add('wrong');
+        } else {
+          b.classList.add('dim');
+        }
+      });
+
+      // For animal-pick, resolve label nicely
+      let selectedText = selected;
+      let answerText = q.answer;
+      if (q.type === 'animal-pick') {
+        const foundSel = CLEAN_ANIMALS.find(a => a.emoji === selected);
+        const foundAns = CLEAN_ANIMALS.find(a => a.emoji === q.answer);
+        selectedText = foundSel ? foundSel.name : selected;
+        answerText = foundAns ? foundAns.name : q.answer;
+      }
+
+      if (isCorrect) {
+        score++;
+        scoreBadge.textContent = '⭐ Score: ' + score;
+        feedback.textContent = q.type === 'animal-pick'
+          ? '🎉 Yay! Correct! That is the ' + answerText + '!'
+          : '🎉 Yay! Correct! It is ' + answerText + '!';
+        feedback.className = 'feedback good';
+        playTone('correct');
+        speak('Correct! It is ' + answerText + '!');
+      } else {
+        feedback.textContent = '🙈 Oops! The correct answer is ' + answerText + '.';
+        feedback.className = 'feedback bad';
+        playTone('wrong');
+        speak('Oops! The correct answer is ' + answerText + '.');
+      }
+
+      userAnswers.push({
+        prompt: q.prompt,
+        display: (q.type === 'animal') ? q.display : (q.type === 'animal-pick' ? q.answer : '(shape)'),
+        answer: answerText,
+        selected: selectedText,
+        correct: isCorrect,
+        type: q.type
+      });
+
+      const total = order.length;
+      const done = current + 1;
+      const pct = Math.round((done / total) * 100);
+      progressPercent.textContent = pct + '%';
+      progressBar.style.width = pct + '%';
+
+      // Auto-advance on correct answer after saying "Correct"
+      if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+      const autoNote = document.getElementById('auto-note');
+      if (isCorrect) {
+        nextBtn.classList.remove('show');
+        if (autoNote) autoNote.textContent = 'Going to next question...';
+        autoNextTimer = setTimeout(() => {
+          // Only advance if still on same answered question
+          if (answered && order[current] === q) nextQuestion();
+        }, 1400);
+      } else {
+        if (autoNote) autoNote.textContent = '';
+        nextBtn.classList.add('show');
+      }
+    }
+
+    function nextQuestion() {
+      if (!answered) return;
+      if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+      current++;
+      if (current >= order.length) {
+        showResults();
+      } else {
+        renderQuestion();
+      }
+    }
+
+    function showResults() {
+      showScreen(resultScreen);
+      playTone('finish');
+      const total = order.length;
+      finalScore.textContent = score + ' / ' + total;
+      const percent = score / total;
+      let msg = '', trophy = '', starCount = 0;
+      if (percent === 1) { trophy = '🏆'; msg = 'Amazing! You got all the answers right! You are a superstar! 🌟'; starCount = 5; }
+      else if (percent >= 0.8) { trophy = '🥇'; msg = 'Great job! You did really well! Keep shining! ✨'; starCount = 4; }
+      else if (percent >= 0.6) { trophy = '🥈'; msg = 'Good work! You are learning so well! Keep trying! 😊'; starCount = 3; }
+      else if (percent >= 0.4) { trophy = '🌟'; msg = 'Nice try! You are doing great. Let\'s practice more! 💪'; starCount = 2; }
+      else { trophy = '🌼'; msg = 'Good effort! Let\'s play again and learn together! 🌈'; starCount = 1; }
+      trophyEl.textContent = trophy;
+      scoreMsg.textContent = msg;
+      starsEl.textContent = '⭐'.repeat(starCount) + '☆'.repeat(5 - starCount);
+      speak('Quiz finished! You got ' + score + ' out of ' + total + '. ' + (percent >= 0.8 ? 'Great job!' : 'Good try!'));
+
+      reviewList.innerHTML = '';
+      userAnswers.forEach((a, i) => {
+        const div = document.createElement('div');
+        div.className = 'review-item';
+        const icon = a.correct ? '<span class="ok">✔</span>' : '<span class="no">✘</span>';
+        const name = (a.type === 'animal' || a.type === 'animal-pick') ? (a.display + ' ' + a.answer) : a.answer;
+        let line = icon + ' Q' + (i + 1) + ': ' + name;
+        if (!a.correct) line += ' <span style="color:#888;">(You chose: ' + escapeHtml(a.selected) + ')</span>';
+        div.innerHTML = line;
+        reviewList.appendChild(div);
+      });
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      soundToggle.textContent = soundOn ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+      soundToggle.setAttribute('aria-pressed', String(soundOn));
+      if (!soundOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      else if (soundOn) { ensureAudio(); playTone('correct'); }
+    }
+
+    function toggleReview() {
+      const visible = reviewEl.style.display !== 'none';
+      reviewEl.style.display = visible ? 'none' : 'block';
+      reviewBtn.textContent = visible ? '📋 Show Answers' : '🙈 Hide Answers';
+    }
+
+    // =========================
+    // EVENTS
+    // =========================
+    startBtn.addEventListener('click', startQuiz);
+    nextBtn.addEventListener('click', nextQuestion);
+    playAgainBtn.addEventListener('click', startQuiz);
+    reviewBtn.addEventListener('click', toggleReview);
+    listenBtn.addEventListener('click', speakCurrentQuestion);
+    soundToggle.addEventListener('click', toggleSound);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && nextBtn.classList.contains('show')) nextQuestion();
+    });
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    // Pick a fresh random set on every page load/refresh and show the quiz
+    console.log('LKG Quiz library size:', LIBRARY.length, 'questions');
+    window.addEventListener('load', () => {
+      startQuiz();
+    });
+  </script>
+</body>
+</html>

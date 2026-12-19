@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Tools</title>
+  <style>
+    :root {
+      --bg: #f7f7f5;
+      --paper: #ffffff;
+      --ink: #1f2933;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+    header {
+      margin-bottom: 28px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 2rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+    }
+    th, td {
+      padding: 14px 16px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: #fbfbfa;
+    }
+    tbody tr:hover {
+      background: #fafaf9;
+    }
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .col-num {
+      width: 56px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .tool-name {
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .tool-name a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .tool-name a:hover {
+      text-decoration: underline;
+    }
+    .desc {
+      color: #4b5563;
+    }
+    .tag {
+      display: inline-block;
+      padding: 3px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #1d4ed8;
+      white-space: nowrap;
+    }
+    .tag.utility { background: #ecfdf5; color: #047857; }
+    .tag.kids { background: #fff7ed; color: #c2410c; }
+    .meta {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    footer {
+      margin-top: 28px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9em;
+      background: #f3f4f6;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>My Tools</h1>
+      <p class="subtitle">A small collection of standalone HTML tools and pages. Open any tool directly in your browser.</p>
+    </header>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-num">#</th>
+              <th>Tool</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th>File</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-num">1</td>
+              <td class="tool-name"><a href="image_a4_combine.html">A4 Page Composer</a></td>
+              <td class="desc">Arrange and compose images onto an A4-sized page layout for printing or export.</td>
+              <td><span class="tag utility">Utility</span></td>
+              <td><code>image_a4_combine.html</code></td>
+            </tr>
+            <tr>
+              <td class="col-num">2</td>
+              <td class="tool-name"><a href="lkg-quiz.html">LKG Fun Quiz - Animals &amp; Shapes</a></td>
+              <td class="desc">A playful quiz for young kids to learn and practice animals and shapes.</td>
+              <td><span class="tag kids">Kids</span></td>
+              <td><code>lkg-quiz.html</code></td>
+            </tr>
+            <!-- Add new tools by copying a <tr> block above -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="meta">2 tools available.</p>
+
+    <footer>
+      <p>To add a new tool: drop the HTML file in this folder and add a row to the table in <code>index.html</code>.</p>
+    </footer>
+  </div>
+</body>
+</html>
