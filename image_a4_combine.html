@@ -90,6 +90,9 @@
     }
     .btn:hover { background: #fafaf8; border-color: #c9c7c1; }
     .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+    .btn:disabled:hover { background: #fff; border-color: var(--line); }
+    .btn.btn-primary:disabled:hover { background: var(--accent); border-color: var(--accent); }
     .btn-primary {
       background: var(--accent);
       color: #fff;
@@ -494,6 +497,7 @@
       white-space: nowrap;
     }
     .item-toolbar button:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .item-toolbar button.active { background: rgba(255,255,255,0.2); color: #fff; font-weight: 600; }
     .item-toolbar button.danger:hover { background: rgba(181,74,60,0.35); color: #ffb8b0; }
     .item-toolbar .sep {
       width: 1px;
@@ -659,6 +663,15 @@
           Add images
         </button>
         <div class="divider"></div>
+        <button class="btn" id="btnUndo" title="Undo (Ctrl/Cmd + Z)" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+          Undo
+        </button>
+        <button class="btn" id="btnRedo" title="Redo (Ctrl/Cmd + Shift + Z)" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+          Redo
+        </button>
+        <div class="divider"></div>
         <button class="btn" id="btnPreview" title="Preview how the page will print">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>
           Print preview
@@ -742,10 +755,10 @@
         <ul class="hint-list">
           <li><strong>Drop</strong> images onto the page, or use <strong>Add images</strong>.</li>
           <li><strong>Drag</strong> an image to move it anywhere on the page.</li>
-          <li><strong>Resize</strong> using the handles on a selected image.</li>
-          <li><strong>Double-click</strong> an image to enter crop mode, then drag to reposition and use the scroll wheel to zoom.</li>
-          <li>Drag the <strong>arrow handles</strong> on the borders to crop from that edge — the opposite side (e.g. the right side when dragging the left border) stays in place.</li>
+          <li>Drag the <strong>arrow handles</strong> on a selected image: <strong>Scale</strong> resizes the whole image proportionally without cutting it, while <strong>Crop edges</strong> crops from the dragged border and keeps the opposite side (e.g. the right side when dragging the left border). Hold <kbd>Alt</kbd>/<kbd>Option</kbd> while dragging to switch modes temporarily.</li>
+          <li><strong>Double-click</strong> an image (or use <strong>Pan / Zoom</strong>) to reposition it and use the scroll wheel to zoom.</li>
           <li>Press <kbd>Esc</kbd> to exit crop mode. Press <kbd>Delete</kbd> to remove a selected image.</li>
+          <li><strong>Undo / Redo</strong> with the toolbar buttons or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Z</kbd> and <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> (<kbd>Ctrl</kbd> + <kbd>Y</kbd> also redoes).</li>
           <li>Use <strong>Print preview</strong> to see the A4 sheet as it will print (with optional margin guides), or export the page as a PNG image or a PDF.</li>
         </ul>
       </div>
@@ -783,7 +796,10 @@
   </main>
 
   <div class="item-toolbar" id="itemToolbar">
-    <button id="toolCrop">Crop / Adjust</button>
+    <button id="toolScale" title="Scale the whole image without cropping (hold Alt/Option to crop while dragging)">Scale</button>
+    <button id="toolEdgeCrop" title="Crop from the dragged border, keeping the opposite side (hold Alt/Option to scale while dragging)">Crop edges</button>
+    <div class="sep"></div>
+    <button id="toolCrop">Pan / Zoom</button>
     <button id="toolFront">Bring forward</button>
     <button id="toolBack">Send back</button>
     <div class="sep"></div>
@@ -821,6 +837,8 @@
       const dropHint = document.getElementById('dropHint');
       const fileInput = document.getElementById('fileInput');
       const btnAdd = document.getElementById('btnAdd');
+      const btnUndo = document.getElementById('btnUndo');
+      const btnRedo = document.getElementById('btnRedo');
       const btnPreview = document.getElementById('btnPreview');
       const previewOverlay = document.getElementById('previewOverlay');
       const previewMeta = document.getElementById('previewMeta');
@@ -839,6 +857,8 @@
       const metaSize = document.getElementById('metaSize');
       const metaZoom = document.getElementById('metaZoom');
       const itemToolbar = document.getElementById('itemToolbar');
+      const toolScale = document.getElementById('toolScale');
+      const toolEdgeCrop = document.getElementById('toolEdgeCrop');
       const toolCrop = document.getElementById('toolCrop');
       const toolFront = document.getElementById('toolFront');
       const toolBack = document.getElementById('toolBack');
@@ -848,7 +868,23 @@
       let selectedItem = null;
       let zCounter = 10;
       let dragState = null; // {type:'move'|'resize'|'crop', ...}
+      let handleMode = 'scale'; // 'scale' (whole image) | 'crop' (crop from dragged edge)
       let previewOpen = false;
+
+      // History: snapshots reference images by token so image data is stored once
+      const imageStore = new Map(); // token -> data URL
+      const srcToToken = new Map(); // data URL -> token
+      let tokenSeq = 0;
+      let uidSeq = 0;
+      const history = { past: [], future: [], limit: 60 };
+
+      function storeImageSrc(src) {
+        if (srcToToken.has(src)) return srcToToken.get(src);
+        const token = 'img_' + (++tokenSeq);
+        imageStore.set(token, src);
+        srcToToken.set(src, token);
+        return token;
+      }
 
       // ---------- Utilities ----------
       function showToast(msg) {
@@ -916,6 +952,7 @@
         updatePrintPageRule();
         fitPage();
         if (previewOpen) { buildPreview(); fitPreview(); }
+        commitState();
       });
 
       // ---------- Selection ----------
@@ -962,8 +999,14 @@
         tb.style.left = left + 'px';
         tb.style.top = top + 'px';
 
-        // update crop button label
-        toolCrop.textContent = selectedItem.classList.contains('crop-mode') ? 'Done cropping' : 'Crop / Adjust';
+        // update mode buttons and crop button label
+        updateHandleModeButtons();
+        toolCrop.textContent = selectedItem.classList.contains('crop-mode') ? 'Done pan/zoom' : 'Pan / Zoom';
+      }
+
+      function updateHandleModeButtons() {
+        toolScale.classList.toggle('active', handleMode === 'scale');
+        toolEdgeCrop.classList.toggle('active', handleMode === 'crop');
       }
 
       // Click on empty page area deselects
@@ -1016,26 +1059,46 @@
         left = clamp(left, 0, Math.max(0, page.offsetWidth - w));
         top = clamp(top, 0, Math.max(0, page.offsetHeight - h));
 
+        const baseScale = String(w / naturalW);
+        const item = createItemFromData({
+          uid: 'item_' + (++uidSeq),
+          token: storeImageSrc(imgEl.src),
+          left, top, w, h,
+          zIndex: ++zCounter,
+          naturalW, naturalH,
+          imgX: '0', imgY: '0',
+          imgScale: baseScale,   // base scale to fill frame
+          imgBaseScale: baseScale
+        }, imgEl.src);
+        page.appendChild(item);
+        selectItem(item);
+        updateCount();
+        commitState();
+      }
+
+      function createItemFromData(data, src) {
         const item = document.createElement('div');
         item.className = 'page-item';
-        item.style.left = left + 'px';
-        item.style.top = top + 'px';
-        item.style.width = w + 'px';
-        item.style.height = h + 'px';
-        item.style.zIndex = ++zCounter;
-        item.dataset.naturalW = naturalW;
-        item.dataset.naturalH = naturalH;
+        item.dataset.uid = data.uid;
+        item.dataset.imgToken = data.token;
+        item.style.left = data.left + 'px';
+        item.style.top = data.top + 'px';
+        item.style.width = data.w + 'px';
+        item.style.height = data.h + 'px';
+        item.style.zIndex = data.zIndex;
+        item.dataset.naturalW = data.naturalW;
+        item.dataset.naturalH = data.naturalH;
         // image transform state (for crop/adjust)
-        item.dataset.imgX = '0';
-        item.dataset.imgY = '0';
-        item.dataset.imgScale = String(w / naturalW); // base scale to fill frame
-        item.dataset.imgBaseScale = String(w / naturalW);
+        item.dataset.imgX = data.imgX;
+        item.dataset.imgY = data.imgY;
+        item.dataset.imgScale = data.imgScale;
+        item.dataset.imgBaseScale = data.imgBaseScale;
 
         const wrap = document.createElement('div');
         wrap.className = 'img-wrap';
 
         const img = document.createElement('img');
-        img.src = imgEl.src;
+        img.src = src;
         img.draggable = false;
         img.alt = '';
         applyImageTransform(item, img);
@@ -1058,9 +1121,7 @@
         });
 
         attachItemEvents(item);
-        page.appendChild(item);
-        selectItem(item);
-        updateCount();
+        return item;
       }
 
       function applyImageTransform(item, img) {
@@ -1219,6 +1280,7 @@
         } else {
           showToast(`Layout applied: ${layoutLabel(layout)}`);
         }
+        commitState();
       }
 
       // ---------- Item interactions ----------
@@ -1307,6 +1369,7 @@
         item.dataset.imgX = String(x);
         item.dataset.imgY = String(y);
         applyImageTransform(item, img);
+        commitState(400); // coalesce rapid wheel events into one history entry
       }
 
       // ---------- Move ----------
@@ -1372,6 +1435,7 @@
         const { type, item, scale } = dragState;
         const dx = (e.clientX - dragState.startMouseX) / scale;
         const dy = (e.clientY - dragState.startMouseY) / scale;
+        if (dx !== 0 || dy !== 0) dragState.changed = true;
 
         if (type === 'move') {
           let left = dragState.startLeft + dx;
@@ -1384,13 +1448,83 @@
           item.style.top = top + 'px';
           positionToolbar();
         } else if (type === 'resize') {
-          handleResize(dx, dy);
+          handleResize(dx, dy, e.altKey);
         } else if (type === 'crop') {
           handleCropPan(dx, dy);
         }
       }
 
-      function handleResize(dx, dy) {
+      function handleResize(dx, dy, altKey = false) {
+        const { item, dir } = dragState;
+        // Hold Alt/Option while dragging to temporarily switch handle modes
+        const mode = altKey
+          ? (handleMode === 'scale' ? 'crop' : 'scale')
+          : handleMode;
+
+        if (mode === 'scale') {
+          handleScaleResize(dx, dy);
+        } else {
+          handleCropResize(dx, dy);
+        }
+        positionToolbar();
+      }
+
+      // Proportional resize of the whole image — nothing is cropped away
+      function handleScaleResize(dx, dy) {
+        const { item, dir, startLeft, startTop, startW, startH } = dragState;
+        const natW = parseFloat(item.dataset.naturalW);
+        const natH = parseFloat(item.dataset.naturalH);
+        const ratio = natW / natH;
+        const minSize = 40;
+
+        const hasX = dir.includes('e') || dir.includes('w');
+        const hasY = dir.includes('n') || dir.includes('s');
+        let rawW = startW;
+        let rawH = startH;
+        if (dir.includes('e')) rawW = startW + dx;
+        if (dir.includes('w')) rawW = startW - dx;
+        if (dir.includes('s')) rawH = startH + dy;
+        if (dir.includes('n')) rawH = startH - dy;
+
+        let w;
+        if (hasX && hasY) {
+          // corner: follow the dominant axis in relative terms
+          w = Math.abs(dx) / startW > Math.abs(dy) / startH ? rawW : rawH * ratio;
+        } else if (hasX) {
+          w = rawW;
+        } else {
+          w = rawH * ratio;
+        }
+        w = Math.max(w, minSize, minSize * ratio);
+        const h = w / ratio;
+
+        // Anchor to the opposite edge of the dragged handle, and center along
+        // the axis that has no handle
+        const rightAnchor = startLeft + startW;
+        const bottomAnchor = startTop + startH;
+        const centerX = startLeft + startW / 2;
+        const centerY = startTop + startH / 2;
+        const left = dir.includes('w') ? rightAnchor - w
+          : dir.includes('e') ? startLeft
+          : centerX - w / 2;
+        const top = dir.includes('n') ? bottomAnchor - h
+          : dir.includes('s') ? startTop
+          : centerY - h / 2;
+
+        item.style.left = left + 'px';
+        item.style.top = top + 'px';
+        item.style.width = w + 'px';
+        item.style.height = h + 'px';
+
+        // Whole image fills the frame at the new size: no crop
+        item.dataset.imgScale = String(w / natW);
+        item.dataset.imgX = '0';
+        item.dataset.imgY = '0';
+        applyImageTransform(item);
+      }
+
+      // Crop from the dragged border, keeping the opposite side in place
+      function handleCropResize(dx, dy) {
         const { item, dir, startLeft, startTop, startW, startH } = dragState;
         let left = startLeft;
         let top = startTop;
@@ -1453,7 +1587,6 @@
         } else {
           constrainCrop(item);
         }
-        positionToolbar();
       }
 
       function handleCropPan(dx, dy) {
@@ -1488,6 +1621,7 @@
       }
 
       function onDragEnd() {
+        if (dragState && dragState.changed) commitState();
         dragState = null;
         unbindDrag();
       }
@@ -1520,13 +1654,28 @@
       }
 
       // ---------- Toolbar actions ----------
+      toolScale.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleMode = 'scale';
+        updateHandleModeButtons();
+        showToast('Handles: Scale whole image (no cropping)');
+      });
+      toolEdgeCrop.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleMode = 'crop';
+        updateHandleModeButtons();
+        showToast('Handles: Crop from dragged edge');
+      });
       toolCrop.addEventListener('click', (e) => {
         e.stopPropagation();
         if (selectedItem) toggleCropMode(selectedItem);
       });
       toolFront.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (selectedItem) { selectedItem.style.zIndex = ++zCounter; }
+        if (selectedItem) {
+          selectedItem.style.zIndex = ++zCounter;
+          commitState();
+        }
       });
       toolBack.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1537,6 +1686,7 @@
             min = Math.min(min, parseInt(el.style.zIndex || 10, 10));
           });
           selectedItem.style.zIndex = min - 1;
+          commitState();
         }
       });
       toolDelete.addEventListener('click', (e) => {
@@ -1550,6 +1700,7 @@
         deselectItem(false);
         item.remove();
         updateCount();
+        commitState();
       }
 
       // ---------- Keyboard ----------
@@ -1568,6 +1719,19 @@
           }
         }
         if (previewOpen) return;
+        if (e.metaKey || e.ctrlKey) {
+          const key = e.key.toLowerCase();
+          if (key === 'z') {
+            e.preventDefault();
+            if (e.shiftKey) redo(); else undo();
+            return;
+          }
+          if (key === 'y') {
+            e.preventDefault();
+            redo();
+            return;
+          }
+        }
         if ((e.key === 'Delete' || e.key === 'Backspace') && selectedItem) {
           // Don't delete if in crop mode and user might be confused; still allow
           if (selectedItem.classList.contains('crop-mode')) {
@@ -1660,8 +1824,110 @@
         deselectItem(false);
         items.forEach(el => el.remove());
         updateCount();
+        commitState();
         showToast('Page cleared');
       });
+
+      // ---------- Undo / Redo ----------
+      function captureState() {
+        return {
+          orientation: isPortrait() ? 'portrait' : 'landscape',
+          zCounter,
+          selectedUid: selectedItem ? selectedItem.dataset.uid : null,
+          items: Array.from(page.querySelectorAll('.page-item')).map(el => ({
+            uid: el.dataset.uid,
+            token: el.dataset.imgToken,
+            left: parseFloat(el.style.left) || 0,
+            top: parseFloat(el.style.top) || 0,
+            w: parseFloat(el.style.width) || 0,
+            h: parseFloat(el.style.height) || 0,
+            zIndex: parseInt(el.style.zIndex || 10, 10),
+            naturalW: el.dataset.naturalW,
+            naturalH: el.dataset.naturalH,
+            imgX: el.dataset.imgX,
+            imgY: el.dataset.imgY,
+            imgScale: el.dataset.imgScale,
+            imgBaseScale: el.dataset.imgBaseScale
+          }))
+        };
+      }
+
+      function restoreState(snap) {
+        deselectItem(false);
+        page.querySelectorAll('.page-item').forEach(el => el.remove());
+        page.classList.toggle('landscape', snap.orientation === 'landscape');
+        metaSize.textContent = snap.orientation === 'landscape' ? '297 × 210 mm' : '210 × 297 mm';
+        zCounter = snap.zCounter;
+
+        snap.items.forEach(data => {
+          const item = createItemFromData(data, imageStore.get(data.token) || '');
+          page.appendChild(item);
+        });
+
+        updateCount();
+        updatePrintPageRule();
+        fitPage();
+        if (previewOpen) { buildPreview(); fitPreview(); }
+
+        // Restore selection without selectItem(), which would bump zIndex
+        const sel = snap.selectedUid
+          ? page.querySelector(`.page-item[data-uid="${snap.selectedUid}"]`)
+          : null;
+        if (sel) {
+          selectedItem = sel;
+          sel.classList.add('selected');
+          positionToolbar();
+        }
+      }
+
+      function updateHistoryButtons() {
+        btnUndo.disabled = history.past.length === 0;
+        btnRedo.disabled = history.future.length === 0;
+      }
+
+      function commitState(delay = 0) {
+        if (delay > 0) {
+          clearTimeout(commitState._t);
+          commitState._t = setTimeout(() => commitState(), delay);
+          return;
+        }
+        clearTimeout(commitState._t);
+        commitState._t = null;
+        const snap = captureState();
+        const last = history.past[history.past.length - 1];
+        if (last && JSON.stringify(last) === JSON.stringify(snap)) return;
+        history.past.push(snap);
+        if (history.past.length > history.limit) history.past.shift();
+        history.future.length = 0;
+        updateHistoryButtons();
+      }
+
+      function flushPendingCommit() {
+        if (commitState._t) {
+          clearTimeout(commitState._t);
+          commitState._t = null;
+          commitState();
+        }
+      }
+
+      function undo() {
+        flushPendingCommit();
+        if (history.past.length === 0) return;
+        history.future.push(captureState());
+        restoreState(history.past.pop());
+        updateHistoryButtons();
+      }
+
+      function redo() {
+        flushPendingCommit();
+        if (history.future.length === 0) return;
+        history.past.push(captureState());
+        restoreState(history.future.pop());
+        updateHistoryButtons();
+      }
+
+      btnUndo.addEventListener('click', undo);
+      btnRedo.addEventListener('click', redo);
 
       // ---------- Print preview ----------
       function buildPreview() {
@@ -1820,6 +2086,7 @@
       updatePrintPageRule();
       fitPage();
       updateCount();
+      updateHistoryButtons();
 
       // Helpful: focus page so keyboard works after click
       page.addEventListener('mousedown', () => page.focus({ preventScroll: true }));
