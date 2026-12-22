@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Next-Word Predictor — Neural Network Hello World</title>
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #5b6472;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --border: #e5e7eb;
+      --code-bg: #0f172a;
+      --code-text: #e5e7eb;
+      --inline-bg: #eef2f7;
+      --good: #166534;
+      --warn: #92400e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.65;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+      color: #fff;
+      padding: 40px 28px;
+      border-radius: 14px;
+      margin-bottom: 28px;
+    }
+    header h1 { margin: 0 0 10px; font-size: 2rem; line-height: 1.2; }
+    header p { margin: 0; color: #dbeafe; max-width: 760px; font-size: 1.05rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 22px;
+    }
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.45rem;
+      color: #111827;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #e8eefc;
+    }
+    h3 { margin: 26px 0 10px; font-size: 1.1rem; color: #1e40af; }
+    h4 { margin: 18px 0 8px; font-size: 1rem; color: #374151; }
+    p { margin: 0 0 14px; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; }
+    li { margin: 6px 0; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.92em;
+    }
+    p code, li code, td code, th code {
+      background: var(--inline-bg);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #1e3a5f;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 18px;
+      border-radius: 10px;
+      overflow-x: auto;
+      margin: 12px 0 18px;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      border: 1px solid #1e293b;
+    }
+    pre code { background: transparent; padding: 0; color: inherit; font-size: inherit; }
+    .note {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 14px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 14px 0 18px;
+      color: #1e3a5f;
+    }
+    .note strong { color: #1e40af; }
+    .small { color: var(--muted); font-size: 0.95rem; }
+    .step {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      margin: 18px 0;
+      background: #fcfdff;
+    }
+    .step-label {
+      display: inline-block;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .step h3 { margin-top: 4px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 16px;
+      font-size: 0.94rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f3f6fb; color: #374151; font-weight: 600; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 760px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      header h1 { font-size: 1.65rem; }
+      .card, .step { padding: 18px; }
+    }
+    .arrow { color: #2563eb; font-weight: 700; }
+    .pill {
+      display: inline-block;
+      background: #ecfdf5;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .dim { color: #6b7280; }
+    footer {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Next-Word Predictor</h1>
+      <p>A neural network &ldquo;hello world&rdquo; tutorial. Build a tiny model that reads a short phrase and predicts the most likely next word &mdash; with a custom tokenizer and a line-by-line explanation of every step.</p>
+    </header>
+
+    <div class="card">
+      <h2>What the model learns</h2>
+      <p>From a small text corpus, we create training examples like:</p>
+      <ul>
+        <li><code>i</code> <span class="arrow">&rarr;</span> <code>love</code></li>
+        <li><code>i love</code> <span class="arrow">&rarr;</span> <code>machine</code></li>
+        <li><code>i love machine</code> <span class="arrow">&rarr;</span> <code>learning</code></li>
+      </ul>
+      <p>The network learns to map an input word sequence to a <strong>probability distribution</strong> over the vocabulary (which word is most likely to come next).</p>
+      <div class="note">
+        <strong>Why this is a &ldquo;hello world&rdquo;:</strong> very small dataset, simple architecture (Embedding + LSTM + Dense), and the full pipeline end-to-end: text &rarr; numbers &rarr; sequences &rarr; model &rarr; prediction. Real systems (phone keyboards, large language models) use the same core idea at much larger scale.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Prerequisites</h2>
+      <ul>
+        <li>Python 3.9+</li>
+        <li>TensorFlow (includes Keras) and NumPy</li>
+      </ul>
+      <pre><code>pip install tensorflow numpy</code></pre>
+      <p class="small">This version uses a <strong>custom tokenizer</strong> (no Keras preprocessing). The neural network itself uses <code>tf.keras</code>.</p>
+    </div>
+
+    <div class="card">
+      <h2>The complete program</h2>
+      <p>Save this as <code>next_word_predictor.py</code> and run it with <code>python next_word_predictor.py</code>.</p>
+      <pre><code>import re
+from collections import Counter
+
+import numpy as np
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Embedding, LSTM, Dense
+
+
+# --- Simple tokenizer (replaces keras.preprocessing.text.Tokenizer) ---
+class SimpleTokenizer:
+    """Tiny word tokenizer: maps words to integer IDs (1-based)."""
+
+    def __init__(self):
+        self.word_index = {}  # word -&gt; id
+        self.index_word = {}  # id -&gt; word
+
+    def _tokenize(self, text):
+        # Lowercase and extract word tokens
+        return re.findall(r"[a-z']+", text.lower())
+
+    def fit_on_texts(self, texts):
+        """Build vocabulary from a list of strings."""
+        words = []
+        for text in texts:
+            words.extend(self._tokenize(text))
+
+        # Most frequent words get the lowest IDs (starting at 1; 0 = padding)
+        for idx, (word, _) in enumerate(Counter(words).most_common(), start=1):
+            self.word_index[word] = idx
+            self.index_word[idx] = word
+
+    def texts_to_sequences(self, texts):
+        """Convert texts to lists of integer IDs."""
+        sequences = []
+        for text in texts:
+            seq = [self.word_index[w] for w in self._tokenize(text) if w in self.word_index]
+            sequences.append(seq)
+        return sequences
+
+
+def pad_sequences(sequences, maxlen, padding="pre", padding_value=0):
+    """Pad/truncate sequences to a fixed length (replaces keras pad_sequences)."""
+    padded = np.full((len(sequences), maxlen), padding_value, dtype=np.int32)
+    for i, seq in enumerate(sequences):
+        seq = seq[-maxlen:]  # truncate from the left if too long
+        if padding == "pre":
+            padded[i, maxlen - len(seq):] = seq
+        else:
+            padded[i, :len(seq)] = seq
+    return padded
+
+
+def to_categorical(labels, num_classes):
+    """One-hot encode integer labels (replaces keras to_categorical)."""
+    labels = np.asarray(labels, dtype=np.int32)
+    one_hot = np.zeros((labels.size, num_classes), dtype=np.float32)
+    one_hot[np.arange(labels.size), labels] = 1.0
+    return one_hot
+
+
+# 1) Tiny training corpus
+corpus = [
+    "i love machine learning",
+    "i love deep learning",
+    "i love coding in python",
+    "i enjoy learning new things",
+    "i enjoy coding every day",
+    "deep learning is fun",
+    "machine learning is powerful",
+]
+
+# 2) Tokenize
+tokenizer = SimpleTokenizer()
+tokenizer.fit_on_texts(corpus)
+
+vocab_size = len(tokenizer.word_index) + 1  # +1 for padding token (0)
+print("Vocabulary:", tokenizer.word_index)
+print("Vocab size:", vocab_size)
+
+# 3) Build input sequences
+# "i love machine learning" -&gt;
+#   [i, love]
+#   [i, love, machine]
+#   [i, love, machine, learning]
+sequences = []
+for line in corpus:
+    token_list = tokenizer.texts_to_sequences([line])[0]
+    for i in range(1, len(token_list)):
+        sequences.append(token_list[: i + 1])
+
+# 4) Pad sequences to the same length
+max_len = max(len(seq) for seq in sequences)
+sequences = pad_sequences(sequences, maxlen=max_len, padding="pre")
+print("Max sequence length:", max_len)
+
+# 5) Split into inputs (X) and label (y)
+X = sequences[:, :-1]  # all words except the last
+y = sequences[:, -1]   # the next word to predict
+y = to_categorical(y, num_classes=vocab_size)
+
+# 6) Build the model
+model = Sequential([
+    Embedding(input_dim=vocab_size, output_dim=16, input_length=max_len - 1),
+    LSTM(32),
+    Dense(vocab_size, activation="softmax"),
+])
+
+model.compile(loss="categorical_crossentropy", optimizer="adam", metrics=["accuracy"])
+model.summary()
+
+# 7) Train
+model.fit(X, y, epochs=300, verbose=0)
+print("Training complete.")
+
+
+def predict_next_word(seed_text, top_k=3):
+    """Return the top_k most likely next words for seed_text."""
+    token_list = tokenizer.texts_to_sequences([seed_text])[0]
+    token_list = pad_sequences([token_list], maxlen=max_len - 1, padding="pre")
+
+    preds = model.predict(token_list, verbose=0)[0]
+    top_indices = np.argsort(preds)[-top_k:][::-1]
+
+    return [(tokenizer.index_word.get(i, "&lt;unk&gt;"), float(preds[i])) for i in top_indices]
+
+
+# 8) Try it out
+for text in ["i love", "i enjoy", "deep learning is", "machine learning is"]:
+    print(f"\nInput: '{text}'")
+    for word, prob in predict_next_word(text, top_k=3):
+        print(f"  -&gt; {word:12s} (prob={prob:.3f})")</code></pre>
+    </div>
+
+    <div class="card">
+      <h2>Step-by-step analysis (with examples)</h2>
+      <p>The examples below use a small, consistent illustrative mapping so the numbers are easy to follow. When you run the program, the exact IDs may differ slightly (they depend on word frequency / ordering), but the logic is identical.</p>
+      <div class="note">
+        <strong>Illustrative ID mapping used in the examples:</strong>
+        <code>i=1</code>, <code>love=2</code>, <code>machine=3</code>, <code>learning=4</code>, <code>deep=5</code>, <code>coding=6</code>, <code>in=7</code>, <code>python=8</code>, <code>enjoy=9</code>, <code>new=10</code>, <code>things=11</code>, <code>every=12</code>, <code>day=13</code>, <code>is=14</code>, <code>fun=15</code>, <code>powerful=16</code>. Padding is <code>0</code>, so <code>vocab_size = 17</code>.
+      </div>
+
+      <div class="step">
+        <div class="step-label">Step 1</div>
+        <h3>Define the training corpus</h3>
+        <pre><code>corpus = [
+    "i love machine learning",
+    "i love deep learning",
+    "i love coding in python",
+    "i enjoy learning new things",
+    "i enjoy coding every day",
+    "deep learning is fun",
+    "machine learning is powerful",
+]</code></pre>
+        <p>This is our &ldquo;dataset&rdquo; &mdash; 7 short sentences. It is intentionally tiny so you can see exactly what the model is learning.</p>
+        <p><strong>What the model can learn from this:</strong></p>
+        <ul>
+          <li>After <code>i love</code>, the next word is often <code>machine</code>, <code>deep</code>, or <code>coding</code>.</li>
+          <li>After <code>i enjoy</code>, the next word is often <code>learning</code> or <code>coding</code>.</li>
+          <li>After <code>deep learning is</code> comes <code>fun</code>; after <code>machine learning is</code> comes <code>powerful</code>.</li>
+        </ul>
+        <p class="small">Real models are trained on millions/billions of words. The pipeline stays the same.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-label">Step 2</div>
+        <h3>Tokenize: convert words to integer IDs</h3>
+        <pre><code>tokenizer = SimpleTokenizer()
+tokenizer.fit_on_texts(corpus)
+
+vocab_size = len(tokenizer.word_index) + 1  # +1 for padding token (0)
+print("Vocabulary:", tokenizer.word_index)
+print("Vocab size:", vocab_size)</code></pre>
+        <p>Neural networks work with numbers, not raw text. The tokenizer builds a vocabulary and assigns each word an integer ID.</p>
+
+        <h4>How the custom tokenizer works</h4>
+        <ul>
+          <li><code>_tokenize(text)</code>: lowercases the text and extracts word tokens using a regex (<code>[a-z']+</code>). For example, <code>"I love Machine Learning"</code> becomes <code>["i", "love", "machine", "learning"]</code>.</li>
+          <li><code>fit_on_texts(texts)</code>: scans all texts, counts word frequencies, and assigns IDs starting at <strong>1</strong>. ID <strong>0</strong> is reserved for padding. More frequent words get lower IDs.</li>
+          <li><code>texts_to_sequences(texts)</code>: replaces each known word with its ID; unknown words are skipped.</li>
+        </ul>
+
+        <h4>Example</h4>
+        <p>After fitting on the corpus, the vocabulary (illustrative) looks like:</p>
+        <pre><code>word_index = {
+  "i": 1, "love": 2, "machine": 3, "learning": 4, "deep": 5,
+  "coding": 6, "in": 7, "python": 8, "enjoy": 9, "new": 10,
+  "things": 11, "every": 12, "day": 13, "is": 14, "fun": 15, "powerful": 16
+}
+vocab_size = 17   # 16 words + 1 padding slot (0)</code></pre>
+        <p>Converting a sentence to numbers:</p>
+        <pre><code>tokenizer.texts_to_sequences(["i love machine learning"])
+# =&gt; [[1, 2, 3, 4]]
+
+tokenizer.texts_to_sequences(["deep learning is fun"])
+# =&gt; [[5, 4, 14, 15]]</code></pre>
+        <p class="small">Note: the <code>+1</code> in <code>vocab_size</code> matters. It reserves index 0 for padding and makes room for IDs 1..16.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-label">Step 3</div>
+        <h3>Build input sequences (the training examples)</h3>
+        <pre><code>sequences = []
+for line in corpus:
+    token_list = tokenizer.texts_to_sequences([line])[0]
+    for i in range(1, len(token_list)):
+        sequences.append(token_list[: i + 1])</code></pre>
+        <p>For each sentence, we create progressively longer prefixes. This turns one sentence into multiple &ldquo;given this context, predict the next word&rdquo; examples.</p>
+
+        <h4>Example: <code>"i love machine learning"</code></h4>
+        <p>Token IDs: <code>[1, 2, 3, 4]</code> (i, love, machine, learning)</p>
+        <p>The inner loop produces:</p>
+        <table>
+          <thead>
+            <tr><th>i</th><th>token_list[: i+1]</th><th>Meaning (context &rarr; next)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td><code>[1, 2]</code></td><td><code>i</code> &rarr; <code>love</code></td></tr>
+            <tr><td>2</td><td><code>[1, 2, 3]</code></td><td><code>i love</code> &rarr; <code>machine</code></td></tr>
+            <tr><td>3</td><td><code>[1, 2, 3, 4]</code></td><td><code>i love machine</code> &rarr; <code>learning</code></td></tr>
+          </tbody>
+        </table>
+
+        <h4>Example: <code>"i love coding in python"</code> (5 words)</h4>
+        <p>Token IDs: <code>[1, 2, 6, 7, 8]</code></p>
+        <table>
+          <thead>
+            <tr><th>Sequence</th><th>Meaning (context &rarr; next)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>[1, 2]</code></td><td><code>i</code> &rarr; <code>love</code></td></tr>
+            <tr><td><code>[1, 2, 6]</code></td><td><code>i love</code> &rarr; <code>coding</code></td></tr>
+            <tr><td><code>[1, 2, 6, 7]</code></td><td><code>i love coding</code> &rarr; <code>in</code></td></tr>
+            <tr><td><code>[1, 2, 6, 7, 8]</code></td><td><code>i love coding in</code> &rarr; <code>python</code></td></tr>
+          </tbody>
+        </table>
+
+        <p>Doing this for all 7 sentences produces 23 training examples in total (each sentence of length <em>n</em> yields <em>n-1</em> examples: 3+3+4+4+4+3+3 = 24? &mdash; actually 4-word sentences give 3, 5-word give 4: 3+3+4+4+4+3+3 = 24). The key point: one small corpus becomes many (input, next-word) pairs.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-label">Step 4</div>
+        <h3>Pad sequences to the same length</h3>
+        <pre><code>max_len = max(len(seq) for seq in sequences)
+sequences = pad_sequences(sequences, maxlen=max_len, padding="pre")
+print("Max sequence length:", max_len)</code></pre>
+        <p>Neural networks expect inputs with a fixed shape. Our sequences have different lengths (2, 3, 4, 5, ...), so we pad them to the same length by adding zeros at the front.</p>
+
+        <h4>Example</h4>
+        <p>The longest sequence in the corpus has 5 tokens (e.g., <code>[1, 2, 6, 7, 8]</code>), so <code>max_len = 5</code>.</p>
+        <table>
+          <thead>
+            <tr><th>Before padding</th><th>After padding (<code>pre</code>, max_len=5)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>[1, 2]</code></td><td><code>[0, 0, 0, 1, 2]</code></td></tr>
+            <tr><td><code>[1, 2, 3]</code></td><td><code>[0, 0, 1, 2, 3]</code></td></tr>
+            <tr><td><code>[1, 2, 3, 4]</code></td><td><code>[0, 1, 2, 3, 4]</code></td></tr>
+            <tr><td><code>[1, 2, 6, 7, 8]</code></td><td><code>[1, 2, 6, 7, 8]</code></td></tr>
+          </tbody>
+        </table>
+
+        <h4>How our <code>pad_sequences</code> works</h4>
+        <ul>
+          <li>Creates a matrix filled with <code>0</code> of shape <code>(num_sequences, maxlen)</code>.</li>
+          <li>For each sequence, trims it from the left if it is too long (<code>seq[-maxlen:]</code>).</li>
+          <li>With <code>padding="pre"</code>, places the sequence at the <strong>right end</strong> of the row, leaving zeros at the front. (This keeps the most recent words closest to the end, which works well with LSTMs.)</li>
+        </ul>
+        <p class="small"><code>0</code> is safe as a padding value because real word IDs start at 1.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-label">Step 5</div>
+        <h3>Split into inputs (<code>X</code>) and label (<code>y</code>)</h3>
+        <pre><code>X = sequences[:, :-1]  # all words except the last
+y = sequences[:, -1]   # the next word to predict
+y = to_categorical(y, num_classes=vocab_size)</code></pre>
+        <p>Now we turn the padded sequences into &ldquo;question &rarr; answer&rdquo; pairs.</p>
+
+        <h4>What <code>sequences</code> looks like now</h4>
+        <p>Shape: <code>(num_samples, max_len)</code>, e.g. <code>(24, 5)</code>:</p>
+        <pre><code>[0, 0, 0, 1, 2]    &lt;- "i" -&gt; "love"
+[0, 0, 1, 2, 3]    &lt;- "i love" -&gt; "machine"
+[0, 1, 2, 3, 4]    &lt;- "i love machine" -&gt; "learning"
+[0, 0, 0, 1, 2]    &lt;- "i" -&gt; "love" (next sentence)
+...</code></pre>
+
+        <h4>Line by line</h4>
+        <p><code>X = sequences[:, :-1]</code> &mdash; take all rows, all columns except the last.</p>
+        <pre><code>X (shape: num_samples x 4)  = the context
+[0, 0, 0, 1]    &lt;- "i"
+[0, 0, 1, 2]    &lt;- "i love"
+[0, 1, 2, 3]    &lt;- "i love machine"
+...</code></pre>
+
+        <p><code>y = sequences[:, -1]</code> &mdash; take only the last column (the word to predict).</p>
+        <pre><code>y (shape: num_samples) = the next word ID
+[2, 3, 4, 2, ...]   # love, machine, learning, love, ...</code></pre>
+
+        <p><code>y = to_categorical(y, num_classes=vocab_size)</code> &mdash; convert each label to a <strong>one-hot vector</strong> (a <code>1</code> at the correct word index, <code>0</code> everywhere else) so it matches the model's probability output.</p>
+        <pre><code>label 2 ("love")     -&gt; [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+label 3 ("machine")  -&gt; [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+label 4 ("learning") -&gt; [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+                          ^  ^  ^  ^  ^  ...
+index:                    0  1  2  3  4  ...</code></pre>
+        <p>After this, <code>y</code> has shape <code>(num_samples, vocab_size)</code>. Index 0 is the padding token and is never the correct answer.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-label">Step 6</div>
+        <h3>Build the neural network</h3>
+        <pre><code>model = Sequential([
+    Embedding(input_dim=vocab_size, output_dim=16, input_length=max_len - 1),
+    LSTM(32),
+    Dense(vocab_size, activation="softmax"),
+])
+
+model.compile(loss="categorical_crossentropy", optimizer="adam", metrics=["accuracy"])
+model.summary()</code></pre>
+        <p><code>Sequential</code> means layers run in order: the output of one feeds into the next.</p>
+
+        <h4>Layer 1: Embedding</h4>
+        <pre><code>Embedding(input_dim=vocab_size, output_dim=16, input_length=max_len - 1)</code></pre>
+        <ul>
+          <li><code>input_dim=vocab_size</code>: how many token IDs exist (including 0 for padding).</li>
+          <li><code>output_dim=16</code>: each word ID becomes a vector of 16 learned numbers.</li>
+          <li><code>input_length=max_len - 1</code>: each input has 4 tokens (the label was removed).</li>
+        </ul>
+        <p>It looks up each ID in a learned table and replaces it with a 16-number vector:</p>
+        <pre><code>input:    [0,    0,    1,    2   ]        shape: (4,)
+            |     |     |     |
+lookup:  [0..0] [0..0] [v_i] [v_love]     shape: (4, 16)</code></pre>
+        <p>Similar words can end up with similar vectors. <strong>Shape:</strong> <code>(batch, 4)</code> &rarr; <code>(batch, 4, 16)</code>.</p>
+
+        <h4>Layer 2: LSTM</h4>
+        <pre><code>LSTM(32)</code></pre>
+        <p>Reads the 4 word-vectors in order, keeping context (&ldquo;I've seen <code>i</code>, then <code>love</code>...&rdquo;). After the whole sequence it outputs a single 32-number summary. This is the part that understands word order. <strong>Shape:</strong> <code>(batch, 4, 16)</code> &rarr; <code>(batch, 32)</code>.</p>
+
+        <h4>Layer 3: Dense + softmax</h4>
+        <pre><code>Dense(vocab_size, activation="softmax")</code></pre>
+        <p>Takes the 32-number summary and produces one probability per vocabulary word (probabilities sum to 1):</p>
+        <pre><code>LSTM summary (32 numbers) -&gt; Dense+softmax -&gt;
+  index 0 (pad):      0.001
+  index 1 ("i"):      0.01
+  index 2 ("love"):   0.05
+  index 3 ("machine"):0.45   &lt;-- most likely
+  index 4 ("learning"):0.40
+  index 5 ("deep"):   0.08  ...
+  (sum = 1.0)</code></pre>
+        <p><strong>Shape:</strong> <code>(batch, 32)</code> &rarr; <code>(batch, vocab_size)</code>.</p>
+
+        <h4>Compile</h4>
+        <ul>
+          <li><code>loss="categorical_crossentropy"</code>: measures how wrong the predicted probabilities are vs. the one-hot target. If the correct word is <code>machine</code>, loss is low when its probability is high.</li>
+          <li><code>optimizer="adam"</code>: adjusts weights to reduce the loss.</li>
+          <li><code>metrics=["accuracy"]</code>: reports how often the top predicted word matches the correct word.</li>
+        </ul>
+      </div>
+
+      <div class="step">
+        <div class="step-label">Step 7</div>
+        <h3>Train the model</h3>
+        <pre><code>model.fit(X, y, epochs=300, verbose=0)
+print("Training complete.")</code></pre>
+        <ul>
+          <li><code>X, y</code>: inputs and their correct next-word labels.</li>
+          <li><code>epochs=300</code>: one epoch = one full pass over all training examples. 300 passes give this tiny model enough chances to learn the small corpus.</li>
+          <li><code>verbose=0</code>: silent. Use <code>verbose=1</code> to watch the loss decrease.</li>
+        </ul>
+        <h4>What happens in each epoch (simplified)</h4>
+        <ol>
+          <li>The model predicts next-word probabilities for the examples in <code>X</code>.</li>
+          <li>The loss compares predictions to the one-hot <code>y</code>.</li>
+          <li>The optimizer nudges the embedding vectors, LSTM weights, and Dense weights to reduce that loss.</li>
+          <li>Repeat. Over many epochs, predictions move closer to the correct answers.</li>
+        </ol>
+        <p class="small">With this tiny dataset the model mostly memorizes the patterns &mdash; which is fine for a hello-world demo.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-label">Step 8</div>
+        <h3>Predict the next word</h3>
+        <pre><code>def predict_next_word(seed_text, top_k=3):
+    """Return the top_k most likely next words for seed_text."""
+    token_list = tokenizer.texts_to_sequences([seed_text])[0]
+    token_list = pad_sequences([token_list], maxlen=max_len - 1, padding="pre")
+
+    preds = model.predict(token_list, verbose=0)[0]
+    top_indices = np.argsort(preds)[-top_k:][::-1]
+
+    return [(tokenizer.index_word.get(i, "&lt;unk&gt;"), float(preds[i])) for i in top_indices]</code></pre>
+
+        <h4>Walkthrough with <code>seed_text = "i love"</code> (max_len = 5)</h4>
+        <table>
+          <thead>
+            <tr><th>Line</th><th>What happens</th><th>Value</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>texts_to_sequences(["i love"])[0]</code></td>
+              <td>Convert words to IDs</td>
+              <td><code>[1, 2]</code></td>
+            </tr>
+            <tr>
+              <td><code>pad_sequences(..., maxlen=4, padding="pre")</code></td>
+              <td>Pad to the model's input length (<code>max_len - 1 = 4</code>)</td>
+              <td><code>[[0, 0, 1, 2]]</code></td>
+            </tr>
+            <tr>
+              <td><code>model.predict(...)[0]</code></td>
+              <td>Get one probability per vocabulary word</td>
+              <td><code>[0.00, 0.01, 0.02, 0.45, 0.40, 0.08, ...]</code></td>
+            </tr>
+            <tr>
+              <td><code>np.argsort(preds)[-3:][::-1]</code></td>
+              <td>Pick indices of the top 3 probabilities, highest first</td>
+              <td><code>[3, 4, 5]</code></td>
+            </tr>
+            <tr>
+              <td>map indices &rarr; words</td>
+              <td>Look up each index in <code>index_word</code></td>
+              <td><code>[("machine", 0.45), ("learning", 0.40), ("deep", 0.08)]</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h4>The test loop</h4>
+        <pre><code>for text in ["i love", "i enjoy", "deep learning is", "machine learning is"]:
+    print(f"\nInput: '{text}'")
+    for word, prob in predict_next_word(text, top_k=3):
+        print(f"  -&gt; {word:12s} (prob={prob:.3f})")</code></pre>
+        <p>Each seed phrase is tokenized, padded, fed to the model, and the top 3 guesses are printed. On this corpus you should see patterns like <code>i love</code> &rarr; <code>machine/deep/coding</code> and <code>deep learning is</code> &rarr; <code>fun</code>.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Neural network architecture (for this tiny corpus)</h2>
+      <p>This is the end-to-end shape of the model when trained on the 7-sentence corpus. The key sizes come from the data:</p>
+      <ul>
+        <li><strong>Vocabulary size</strong> = 16 words + 1 padding token = <code>17</code></li>
+        <li><strong>Longest sentence</strong> = 5 words, so <code>max_len = 5</code> and the model input length is <code>max_len - 1 = 4</code></li>
+        <li><strong>Embedding size</strong> = 16, <strong>LSTM units</strong> = 32</li>
+      </ul>
+
+      <div style="margin:18px 0 10px; overflow-x:auto;">
+        <svg viewBox="0 -10 940 540" width="100%" style="min-width:760px; max-width:940px; display:block; margin:10px auto 0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+          <defs>
+            <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L0,6 L9,3 z" fill="#64748b" />
+            </marker>
+            <style>
+              .box { fill:#ffffff; stroke:#94a3b8; stroke-width:1.5; rx:10; ry:10; }
+              .box-in { fill:#eff6ff; stroke:#3b82f6; stroke-width:1.5; rx:10; ry:10; }
+              .box-emb { fill:#f0fdf4; stroke:#22c55e; stroke-width:1.5; rx:10; ry:10; }
+              .box-lstm { fill:#fff7ed; stroke:#f97316; stroke-width:1.5; rx:10; ry:10; }
+              .box-dense { fill:#fdf4ff; stroke:#c026d3; stroke-width:1.5; rx:10; ry:10; }
+              .box-out { fill:#fef2f2; stroke:#ef4444; stroke-width:1.5; rx:10; ry:10; }
+              .title { font-size:14px; font-weight:700; fill:#1f2937; }
+              .sub { font-size:12px; fill:#475569; }
+              .small { font-size:11px; fill:#64748b; }
+              .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:11px; fill:#334155; }
+              .shape { font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:12px; fill:#0f766e; font-weight:600; }
+              .arrow { stroke:#64748b; stroke-width:1.6; fill:none; marker-end:url(#arrow); }
+              .note { font-size:11px; fill:#6b7280; }
+            </style>
+          </defs>
+
+          <!-- Input -->
+          <rect class="box-in" x="30" y="60" width="170" height="130" />
+          <text class="title" x="115" y="88" text-anchor="middle">Input (padded)</text>
+          <text class="sub" x="115" y="108" text-anchor="middle">seed: "i love"</text>
+          <text class="mono" x="115" y="136" text-anchor="middle">[ 0, 0, 1, 2 ]</text>
+          <text class="small" x="115" y="156" text-anchor="middle">pad  pad  "i"  "love"</text>
+          <text class="shape" x="115" y="178" text-anchor="middle">shape: (1, 4)</text>
+
+          <!-- Arrow 1 -->
+          <line class="arrow" x1="200" y1="125" x2="250" y2="125" />
+          <text class="note" x="225" y="115" text-anchor="middle">IDs</text>
+
+          <!-- Embedding -->
+          <rect class="box-emb" x="252" y="40" width="170" height="170" />
+          <text class="title" x="337" y="68" text-anchor="middle">Embedding</text>
+          <text class="sub" x="337" y="88" text-anchor="middle">vocab_size=17</text>
+          <text class="sub" x="337" y="104" text-anchor="middle">output_dim=16</text>
+          <line x1="272" y1="118" x2="402" y2="118" stroke="#bbf7d0" stroke-width="1" />
+          <text class="mono" x="337" y="136" text-anchor="middle">0 -&gt; [16 nums]</text>
+          <text class="mono" x="337" y="152" text-anchor="middle">0 -&gt; [16 nums]</text>
+          <text class="mono" x="337" y="168" text-anchor="middle">1 -&gt; [16 nums]  ("i")</text>
+          <text class="mono" x="337" y="184" text-anchor="middle">2 -&gt; [16 nums]  ("love")</text>
+          <text class="shape" x="337" y="202" text-anchor="middle">shape: (1, 4, 16)</text>
+
+          <!-- Arrow 2 -->
+          <line class="arrow" x1="422" y1="125" x2="472" y2="125" />
+          <text class="note" x="447" y="115" text-anchor="middle">vectors</text>
+
+          <!-- LSTM -->
+          <rect class="box-lstm" x="474" y="45" width="180" height="160" />
+          <text class="title" x="564" y="73" text-anchor="middle">LSTM</text>
+          <text class="sub" x="564" y="93" text-anchor="middle">32 units</text>
+          <line x1="494" y1="106" x2="634" y2="106" stroke="#fed7aa" stroke-width="1" />
+          <text class="small" x="564" y="128" text-anchor="middle">reads the 4 vectors in order</text>
+          <text class="small" x="564" y="144" text-anchor="middle">keeps context / word order</text>
+          <text class="mono" x="564" y="170" text-anchor="middle">[ v0, v0, v_i, v_love ]</text>
+          <text class="mono" x="564" y="186" text-anchor="middle">        -&gt; summary (32)</text>
+          <text class="shape" x="564" y="202" text-anchor="middle">shape: (1, 32)</text>
+
+          <!-- Arrow 3 -->
+          <line class="arrow" x1="654" y1="125" x2="704" y2="125" />
+          <text class="note" x="679" y="115" text-anchor="middle">context</text>
+
+          <!-- Dense -->
+          <rect class="box-dense" x="706" y="55" width="200" height="140" />
+          <text class="title" x="806" y="83" text-anchor="middle">Dense + Softmax</text>
+          <text class="sub" x="806" y="103" text-anchor="middle">17 outputs (one per word)</text>
+          <line x1="726" y1="116" x2="886" y2="116" stroke="#f5d0fe" stroke-width="1" />
+          <text class="small" x="806" y="138" text-anchor="middle">scores -&gt; probabilities</text>
+          <text class="small" x="806" y="154" text-anchor="middle">(sum = 1.0)</text>
+          <text class="shape" x="806" y="182" text-anchor="middle">shape: (1, 17)</text>
+
+          <!-- Arrow down to output -->
+          <line class="arrow" x1="806" y1="195" x2="806" y2="255" />
+
+          <!-- Output -->
+          <rect class="box-out" x="586" y="257" width="320" height="210" />
+          <text class="title" x="746" y="285" text-anchor="middle">Output probabilities (next word)</text>
+          <text class="mono" x="620" y="312">index 0  (pad)      : 0.001</text>
+          <text class="mono" x="620" y="330">index 1  ("i")      : 0.010</text>
+          <text class="mono" x="620" y="348">index 2  ("love")   : 0.020</text>
+          <text class="mono" x="620" y="366" style="fill:#b91c1c; font-weight:700;">index 3  ("machine"): 0.450  &lt;-- top pick</text>
+          <text class="mono" x="620" y="384" style="fill:#b45309; font-weight:700;">index 4  ("learning"):0.400</text>
+          <text class="mono" x="620" y="402">index 5  ("deep")   : 0.080</text>
+          <text class="mono" x="620" y="420">... (other words)   : ~0.039</text>
+          <text class="shape" x="746" y="452" text-anchor="middle">pick argmax / top-k -&gt; "machine"</text>
+
+          <!-- Bottom annotation: training target -->
+          <rect x="30" y="290" width="430" height="150" rx="10" ry="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+          <text class="title" x="245" y="318" text-anchor="middle">During training (how it learns)</text>
+          <text class="small" x="50" y="344">1. Model predicts probabilities for the input (as above).</text>
+          <text class="small" x="50" y="364">2. True label is one-hot: "machine" =&gt; index 3 is 1.</text>
+          <text class="mono" x="50" y="386">   y = [0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0]</text>
+          <text class="small" x="50" y="408">3. Categorical cross-entropy loss measures the gap.</text>
+          <text class="small" x="50" y="426">4. Adam optimizer nudges weights to raise index 3 next time.</text>
+        </svg>
+      </div>
+
+      <div class="note">
+        <strong>Read it left to right:</strong> a padded word-ID sequence goes in, the Embedding turns IDs into vectors, the LSTM reads them in order and produces a context summary, and Dense+Softmax converts that summary into a probability for every word in the vocabulary. The highest probability is the predicted next word.
+      </div>
+
+      <h3>Same architecture, shown as a compact shape summary</h3>
+      <pre><code>Input token IDs        (batch, 4)        e.g. [0, 0, 1, 2]
+        |
+        v
+Embedding(17, 16)      (batch, 4, 16)    4 tokens x 16-dim vectors
+        |
+        v
+LSTM(32)               (batch, 32)       sequence -&gt; 32-dim context summary
+        |
+        v
+Dense(17, softmax)     (batch, 17)       probability per vocabulary word
+        |
+        v
+argmax / top-k         -&gt; "machine"</code></pre>
+
+      <h3>Parameter count (what the model actually learns)</h3>
+      <table>
+        <thead>
+          <tr><th>Layer</th><th>Computation</th><th>Parameters</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Embedding(17, 16)</code></td>
+            <td>17 word vectors &times; 16 numbers each</td>
+            <td>17 &times; 16 = <strong>272</strong></td>
+          </tr>
+          <tr>
+            <td><code>LSTM(32)</code></td>
+            <td>4 * ((input + units) * units + units) = 4 * ((16 + 32) * 32 + 32)</td>
+            <td>4 * (1536 + 32) = <strong>6,272</strong></td>
+          </tr>
+          <tr>
+            <td><code>Dense(17)</code></td>
+            <td>32 weights per output + 1 bias per output</td>
+            <td>32 &times; 17 + 17 = <strong>561</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Total</strong></td>
+            <td></td>
+            <td><strong>7,105</strong> trainable parameters</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="small">You can confirm this with <code>model.summary()</code> when you run the program. The LSTM has the most parameters because it learns how to combine the current input with its memory across 4 gates.</p>
+    </div>
+
+    <div class="card">
+      <h2>Neuron-level view (weights, biases, connections)</h2>
+      <p>The diagram above shows the layer shapes. This one zooms in to the <strong>neurons</strong> and their <strong>connections</strong>. Because drawing every real neuron would be cluttered (16 embedding dims &times; 4 tokens, 32 LSTM units, 17 outputs), the diagram shows <em>representative neurons</em> and uses <code>...</code> for the rest. The labels show the real sizes for our tiny corpus.</p>
+
+      <h3>A. Zoom-in: inside one output neuron (Dense layer)</h3>
+      <p>Every output neuron computes a weighted sum of all LSTM outputs, adds a bias, then softmax turns the scores into probabilities.</p>
+      <div style="margin:14px 0 10px; overflow-x:auto;">
+        <svg viewBox="0 -10 860 320" width="100%" style="min-width:700px; max-width:860px; display:block; margin:10px auto 0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+          <defs>
+            <marker id="arr2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L0,6 L9,3 z" fill="#64748b" />
+            </marker>
+            <style>
+              .n { fill:#fff7ed; stroke:#f97316; stroke-width:1.5; }
+              .n-out { fill:#fdf4ff; stroke:#c026d3; stroke-width:2; }
+              .n-bias { fill:#ecfeff; stroke:#0891b2; stroke-width:1.5; }
+              .lbl { font-size:12px; fill:#334155; }
+              .lblb { font-size:12px; fill:#1f2937; font-weight:700; }
+              .mono2 { font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:11px; fill:#334155; }
+              .w { font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:10px; fill:#7c3aed; }
+              .a { stroke:#94a3b8; stroke-width:1.2; fill:none; marker-end:url(#arr2); }
+              .a2 { stroke:#7c3aed; stroke-width:1.2; fill:none; marker-end:url(#arr2); }
+              .soft { font-size:11px; fill:#64748b; }
+            </style>
+          </defs>
+
+          <!-- LSTM outputs (inputs to this neuron) -->
+          <circle class="n" cx="90" cy="60" r="22" />
+          <text class="lblb" x="90" y="64" text-anchor="middle">h1</text>
+          <text class="mono2" x="25" y="64" text-anchor="start">0.21</text>
+
+          <circle class="n" cx="90" cy="120" r="22" />
+          <text class="lblb" x="90" y="124" text-anchor="middle">h2</text>
+          <text class="mono2" x="25" y="124" text-anchor="start">-0.7</text>
+
+          <circle class="n" cx="90" cy="180" r="22" />
+          <text class="lblb" x="90" y="184" text-anchor="middle">h3</text>
+          <text class="mono2" x="25" y="184" text-anchor="start">0.44</text>
+
+          <text class="lbl" x="90" y="225" text-anchor="middle" style="font-size:18px; fill:#64748b;">&#8942;</text>
+          <text class="soft" x="90" y="245" text-anchor="middle">(32 values total)</text>
+
+          <circle class="n" cx="90" cy="275" r="22" />
+          <text class="lblb" x="90" y="279" text-anchor="middle">h32</text>
+          <text class="mono2" x="25" y="279" text-anchor="start">0.09</text>
+
+          <!-- Bias input -->
+          <circle class="n-bias" cx="300" y="260" r="20" />
+          <text class="lblb" x="300" y="264" text-anchor="middle">1</text>
+          <text class="soft" x="300" y="292" text-anchor="middle">bias input</text>
+
+          <!-- Output neuron -->
+          <circle class="n-out" cx="420" cy="150" r="38" />
+          <text class="lblb" x="420" y="145" text-anchor="middle">z</text>
+          <text class="lblb" x="420" y="162" text-anchor="middle">&#931; + b</text>
+
+          <!-- Connections with weights -->
+          <line class="a2" x1="112" y1="66" x2="380" y2="140" />
+          <text class="w" x="220" y="85">w1 = 0.32</text>
+
+          <line class="a2" x1="112" y1="122" x2="380" y2="147" />
+          <text class="w" x="220" y="128">w2 = -1.10</text>
+
+          <line class="a2" x1="112" y1="178" x2="380" y2="156" />
+          <text class="w" x="220" y="175">w3 = 0.75</text>
+
+          <line class="a2" x1="112" y1="270" x2="380" y2="168" />
+          <text class="w" x="215" y="238">w32 = 0.08</text>
+
+          <line class="a2" x1="318" y1="248" x2="388" y2="175" />
+          <text class="w" x="345" y="235">b = -0.12</text>
+
+          <!-- Softmax / output -->
+          <line class="a" x1="458" y1="150" x2="540" y2="150" />
+          <text class="soft" x="499" y="140" text-anchor="middle">softmax</text>
+
+          <rect x="542" y="118" width="290" height="64" rx="8" ry="8" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2" />
+          <text class="lblb" x="687" y="142" text-anchor="middle">output neuron for "machine" (index 3)</text>
+          <text class="mono2" x="687" y="164" text-anchor="middle">P("machine" | "i love") = 0.45</text>
+
+          <!-- Formula -->
+          <text class="mono2" x="420" y="28" text-anchor="middle">z = (h1*w1 + h2*w2 + h3*w3 + ... + h32*w32) + b</text>
+          <text class="soft" x="687" y="210" text-anchor="middle">One such neuron exists for every word in the vocabulary (17 neurons total).</text>
+          <text class="soft" x="687" y="228" text-anchor="middle">Softmax is applied across all 17 outputs together so they sum to 1.</text>
+        </svg>
+      </div>
+      <div class="note">
+        <strong>Key idea:</strong> a "connection" is just a number (a weight). The network learns these weights (and biases) during training. A large positive weight means "when this input is active, increase this output"; a negative weight means "push it down".
+      </div>
+
+      <h3>B. Full network, neuron-level (simplified)</h3>
+      <p>End-to-end view for the input <code>"i love"</code> (<code>[0, 0, 1, 2]</code>). Boxes with <code>...</code> mean "more neurons like this" (the real counts are labeled).</p>
+      <div style="margin:14px 0 10px; overflow-x:auto;">
+        <svg viewBox="0 -10 1200 780" width="100%" style="min-width:980px; max-width:1200px; display:block; margin:10px auto 0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+          <defs>
+            <marker id="arr3" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L0,6 L9,3 z" fill="#7b8794" />
+            </marker>
+            <marker id="arr4" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L0,6 L9,3 z" fill="#c026d3" />
+            </marker>
+            <style>
+              .lblb { font-size:12px; fill:#1f2937; font-weight:700; }
+              .t { font-size:13px; font-weight:700; fill:#1f2937; }
+              .ts { font-size:11px; fill:#64748b; }
+              .tm { font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:10px; fill:#475569; }
+              .inp { fill:#eff6ff; stroke:#3b82f6; stroke-width:1.4; }
+              .emb { fill:#f0fdf4; stroke:#22c55e; stroke-width:1.3; }
+              .lst { fill:#fff7ed; stroke:#f97316; stroke-width:1.4; }
+              .den { fill:#fdf4ff; stroke:#c026d3; stroke-width:1.4; }
+              .bias { fill:#ecfeff; stroke:#0891b2; stroke-width:1.3; }
+              .win { fill:#fee2e2; stroke:#ef4444; stroke-width:2; }
+              .c { stroke:#b6c2cf; stroke-width:0.8; fill:none; }
+              .c2 { stroke:#c4b5fd; stroke-width:1; fill:none; }
+              .cl { stroke:#fdba74; stroke-width:0.9; fill:none; }
+              .cd { stroke:#e9d5ff; stroke-width:0.8; fill:none; }
+              .cdw { stroke:#c026d3; stroke-width:1.2; fill:none; marker-end:url(#arr4); }
+              .rec { stroke:#f97316; stroke-width:1.2; fill:none; marker-end:url(#arr3); stroke-dasharray:4 3; }
+              .blk { fill:#fafafa; stroke:#d1d5db; stroke-width:1; stroke-dasharray:5 3; rx:8; ry:8; }
+              .note2 { font-size:10px; fill:#6b7280; }
+              .w2 { font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:9px; fill:#7c3aed; }
+            </style>
+          </defs>
+
+          <!-- Column headers -->
+          <text class="t" x="70" y="30" text-anchor="middle">Input IDs</text>
+          <text class="ts" x="70" y="46" text-anchor="middle">(4 tokens)</text>
+
+          <text class="t" x="280" y="30" text-anchor="middle">Embedding</text>
+          <text class="ts" x="280" y="46" text-anchor="middle">(lookup table W_emb: 17 x 16)</text>
+
+          <text class="t" x="560" y="30" text-anchor="middle">LSTM layer</text>
+          <text class="ts" x="560" y="46" text-anchor="middle">(32 units, with recurrent connections)</text>
+
+          <text class="t" x="860" y="30" text-anchor="middle">Dense + Softmax</text>
+          <text class="ts" x="860" y="46" text-anchor="middle">(17 output neurons, one per word)</text>
+
+          <text class="t" x="1085" y="30" text-anchor="middle">Prediction</text>
+          <text class="ts" x="1085" y="46" text-anchor="middle">(top probabilities)</text>
+
+          <!-- INPUT NODES -->
+          <circle class="inp" cx="70" cy="140" r="24" />
+          <text class="lblb" x="70" y="136" text-anchor="middle" style="font-size:12px;font-weight:700;fill:#1e40af;">0</text>
+          <text class="tm" x="70" y="150" text-anchor="middle">&lt;pad&gt;</text>
+
+          <circle class="inp" cx="70" cy="260" r="24" />
+          <text class="lblb" x="70" y="256" text-anchor="middle" style="font-size:12px;font-weight:700;fill:#1e40af;">0</text>
+          <text class="tm" x="70" y="270" text-anchor="middle">&lt;pad&gt;</text>
+
+          <circle class="inp" cx="70" cy="380" r="24" />
+          <text class="lblb" x="70" y="376" text-anchor="middle" style="font-size:12px;font-weight:700;fill:#1e40af;">1</text>
+          <text class="tm" x="70" y="390" text-anchor="middle">"i"</text>
+
+          <circle class="inp" cx="70" cy="500" r="24" />
+          <text class="lblb" x="70" y="496" text-anchor="middle" style="font-size:12px;font-weight:700;fill:#1e40af;">2</text>
+          <text class="tm" x="70" y="510" text-anchor="middle">"love"</text>
+
+          <!-- EMBEDDING VECTORS (groups of neurons) -->
+          <!-- For pad 0 -->
+          <rect class="blk" x="200" y="95" width="160" height="90" />
+          <text class="tm" x="280" y="112" text-anchor="middle">vector for ID 0</text>
+          <circle class="emb" cx="235" cy="138" r="12" /><text class="tm" x="235" y="142" text-anchor="middle">e1</text>
+          <circle class="emb" cx="280" cy="138" r="12" /><text class="tm" x="280" y="142" text-anchor="middle">e2</text>
+          <text class="tm" x="315" y="142" text-anchor="middle">...</text>
+          <circle class="emb" cx="345" cy="138" r="12" /><text class="tm" x="345" y="142" text-anchor="middle">e16</text>
+          <text class="note2" x="280" y="172" text-anchor="middle">(16 numbers)</text>
+
+          <!-- For pad 0 -->
+          <rect class="blk" x="200" y="215" width="160" height="90" />
+          <text class="tm" x="280" y="232" text-anchor="middle">vector for ID 0</text>
+          <circle class="emb" cx="235" cy="258" r="12" /><text class="tm" x="235" y="262" text-anchor="middle">e1</text>
+          <circle class="emb" cx="280" cy="258" r="12" /><text class="tm" x="280" y="262" text-anchor="middle">e2</text>
+          <text class="tm" x="315" y="262" text-anchor="middle">...</text>
+          <circle class="emb" cx="345" cy="258" r="12" /><text class="tm" x="345" y="262" text-anchor="middle">e16</text>
+          <text class="note2" x="280" y="292" text-anchor="middle">(16 numbers)</text>
+
+          <!-- For "i" (1) -->
+          <rect class="blk" x="200" y="335" width="160" height="90" />
+          <text class="tm" x="280" y="352" text-anchor="middle">vector for "i" (ID 1)</text>
+          <circle class="emb" cx="235" cy="378" r="12" /><text class="tm" x="235" y="382" text-anchor="middle">e1</text>
+          <circle class="emb" cx="280" cy="378" r="12" /><text class="tm" x="280" y="382" text-anchor="middle">e2</text>
+          <text class="tm" x="315" y="382" text-anchor="middle">...</text>
+          <circle class="emb" cx="345" cy="378" r="12" /><text class="tm" x="345" y="382" text-anchor="middle">e16</text>
+          <text class="note2" x="280" y="412" text-anchor="middle">(16 learned numbers)</text>
+
+          <!-- For "love" (2) -->
+          <rect class="blk" x="200" y="455" width="160" height="90" />
+          <text class="tm" x="280" y="472" text-anchor="middle">vector for "love" (ID 2)</text>
+          <circle class="emb" cx="235" cy="498" r="12" /><text class="tm" x="235" y="502" text-anchor="middle">e1</text>
+          <circle class="emb" cx="280" cy="498" r="12" /><text class="tm" x="280" y="502" text-anchor="middle">e2</text>
+          <text class="tm" x="315" y="502" text-anchor="middle">...</text>
+          <circle class="emb" cx="345" cy="498" r="12" /><text class="tm" x="345" y="502" text-anchor="middle">e16</text>
+          <text class="note2" x="280" y="532" text-anchor="middle">(16 learned numbers)</text>
+
+          <!-- Input to embedding arrows -->
+          <line class="c" x1="94" y1="140" x2="200" y2="140" marker-end="url(#arr3)" />
+          <line class="c" x1="94" y1="260" x2="200" y2="260" marker-end="url(#arr3)" />
+          <line class="c" x1="94" y1="380" x2="200" y2="380" marker-end="url(#arr3)" />
+          <line class="c" x1="94" y1="500" x2="200" y2="500" marker-end="url(#arr3)" />
+          <text class="note2" x="147" y="128" text-anchor="middle">lookup row</text>
+          <text class="note2" x="147" y="368" text-anchor="middle">lookup row</text>
+
+          <!-- LSTM UNITS -->
+          <circle class="lst" cx="560" cy="180" r="26" />
+          <text class="lblb" x="560" y="176" text-anchor="middle" style="font-size:12px;font-weight:700;fill:#9a3412;">h1</text>
+          <text class="tm" x="560" y="191" text-anchor="middle">unit</text>
+
+          <circle class="lst" cx="560" cy="300" r="26" />
+          <text class="lblb" x="560" y="296" text-anchor="middle" style="font-size:12px;font-weight:700;fill:#9a3412;">h2</text>
+          <text class="tm" x="560" y="311" text-anchor="middle">unit</text>
+
+          <circle class="lst" cx="560" cy="420" r="26" />
+          <text class="lblb" x="560" y="416" text-anchor="middle" style="font-size:12px;font-weight:700;fill:#9a3412;">h3</text>
+          <text class="tm" x="560" y="431" text-anchor="middle">unit</text>
+
+          <text class="t" x="560" y="500" text-anchor="middle" style="fill:#9a3412; font-size:22px;">&#8942;</text>
+          <text class="ts" x="560" y="522" text-anchor="middle">32 units total</text>
+
+          <circle class="lst" cx="560" cy="580" r="26" />
+          <text class="lblb" x="560" y="576" text-anchor="middle" style="font-size:12px;font-weight:700;fill:#9a3412;">h32</text>
+          <text class="tm" x="560" y="591" text-anchor="middle">unit</text>
+
+          <!-- Bias for LSTM -->
+          <circle class="bias" cx="470" y="660" r="16" />
+          <text class="tm" x="470" y="664" text-anchor="middle">b</text>
+          <text class="note2" x="470" y="688" text-anchor="middle">LSTM biases</text>
+
+          <!-- Connections embedding -> LSTM (representative) -->
+          <line class="cl" x1="360" y1="138" x2="534" y2="178" />
+          <line class="cl" x1="360" y1="258" x2="534" y2="185" />
+          <line class="cl" x1="360" y1="378" x2="534" y2="195" />
+          <line class="cl" x1="360" y1="498" x2="534" y2="205" />
+
+          <line class="cl" x1="360" y1="138" x2="534" y2="298" />
+          <line class="cl" x1="360" y1="258" x2="534" y2="300" />
+          <line class="cl" x1="360" y1="378" x2="534" y2="305" />
+          <line class="cl" x1="360" y1="498" x2="534" y2="315" />
+
+          <line class="cl" x1="360" y1="138" x2="534" y2="418" />
+          <line class="cl" x1="360" y1="258" x2="534" y2="420" />
+          <line class="cl" x1="360" y1="378" x2="534" y2="422" />
+          <line class="cl" x1="360" y1="498" x2="534" y2="430" />
+
+          <line class="cl" x1="360" y1="378" x2="534" y2="575" />
+          <line class="cl" x1="360" y1="498" x2="534" y2="582" />
+
+          <!-- bias to LSTM -->
+          <line class="c" x1="484" y1="650" x2="540" y2="595" />
+          <line class="c" x1="478" y1="645" x2="545" y2="440" />
+
+          <text class="w2" x="440" y="260">W (input weights)</text>
+          <text class="w2" x="440" y="272">+ U (recurrent)</text>
+
+          <!-- Recurrent self-loops -->
+          <path class="rec" d="M 586 168 C 630 140, 630 210, 588 192" />
+          <path class="rec" d="M 586 288 C 630 260, 630 330, 588 312" />
+          <path class="rec" d="M 586 408 C 630 380, 630 450, 588 432" />
+          <text class="note2" x="640" y="250" text-anchor="start">recurrent</text>
+          <text class="note2" x="640" y="262" text-anchor="start">state/weights</text>
+          <text class="note2" x="640" y="274" text-anchor="start">(memory)</text>
+
+          <!-- DENSE OUTPUT NEURONS -->
+          <circle class="den" cx="860" cy="120" r="22" />
+          <text class="tm" x="860" y="116" text-anchor="middle">y0</text>
+          <text class="tm" x="860" y="129" text-anchor="middle">pad</text>
+
+          <circle class="den" cx="860" cy="200" r="22" />
+          <text class="tm" x="860" y="196" text-anchor="middle">y1</text>
+          <text class="tm" x="860" y="209" text-anchor="middle">"i"</text>
+
+          <circle class="den" cx="860" cy="280" r="22" />
+          <text class="tm" x="860" y="276" text-anchor="middle">y2</text>
+          <text class="tm" x="860" y="289" text-anchor="middle">"love"</text>
+
+          <circle class="win" cx="860" cy="360" r="24" />
+          <text class="tm" x="860" y="356" text-anchor="middle" style="font-weight:700; fill:#991b1b;">y3</text>
+          <text class="tm" x="860" y="369" text-anchor="middle" style="font-weight:700; fill:#991b1b;">"machine"</text>
+
+          <circle class="den" cx="860" cy="440" r="22" />
+          <text class="tm" x="860" y="436" text-anchor="middle">y4</text>
+          <text class="tm" x="860" y="449" text-anchor="middle">"learning"</text>
+
+          <circle class="den" cx="860" cy="520" r="22" />
+          <text class="tm" x="860" y="516" text-anchor="middle">y5</text>
+          <text class="tm" x="860" y="529" text-anchor="middle">"deep"</text>
+
+          <text class="t" x="860" y="585" text-anchor="middle" style="fill:#a21caf; font-size:20px;">&#8942;</text>
+          <text class="ts" x="860" y="605" text-anchor="middle">17 outputs total</text>
+
+          <circle class="den" cx="860" cy="660" r="22" />
+          <text class="tm" x="860" y="656" text-anchor="middle">y16</text>
+          <text class="tm" x="860" y="669" text-anchor="middle">"powerful"</text>
+
+          <!-- Bias for Dense -->
+          <circle class="bias" cx="760" y="710" r="16" />
+          <text class="tm" x="760" y="714" text-anchor="middle">b</text>
+          <text class="note2" x="760" y="738" text-anchor="middle">Dense biases (17)</text>
+
+          <!-- Connections LSTM -> Dense (representative, lighter) -->
+          <line class="cd" x1="586" y1="180" x2="838" y2="122" />
+          <line class="cd" x1="586" y1="180" x2="838" y2="200" />
+          <line class="cd" x1="586" y1="180" x2="838" y2="280" />
+          <line class="cd" x1="586" y1="180" x2="838" y2="355" />
+          <line class="cd" x1="586" y1="180" x2="838" y2="440" />
+          <line class="cd" x1="586" y1="180" x2="838" y2="520" />
+          <line class="cd" x1="586" y1="180" x2="838" y2="658" />
+
+          <line class="cd" x1="586" y1="300" x2="838" y2="122" />
+          <line class="cd" x1="586" y1="300" x2="838" y2="200" />
+          <line class="cd" x1="586" y1="300" x2="838" y2="280" />
+          <line class="cd" x1="586" y1="300" x2="838" y2="358" />
+          <line class="cd" x1="586" y1="300" x2="838" y2="440" />
+          <line class="cd" x1="586" y1="300" x2="838" y2="520" />
+          <line class="cd" x1="586" y1="300" x2="838" y2="658" />
+
+          <line class="cd" x1="586" y1="420" x2="838" y2="125" />
+          <line class="cd" x1="586" y1="420" x2="838" y2="202" />
+          <line class="cd" x1="586" y1="420" x2="838" y2="282" />
+          <line class="cd" x1="586" y1="420" x2="838" y2="362" />
+          <line class="cd" x1="586" y1="420" x2="838" y2="442" />
+          <line class="cd" x1="586" y1="420" x2="838" y2="520" />
+          <line class="cd" x1="586" y1="420" x2="838" y2="656" />
+
+          <line class="cd" x1="586" y1="580" x2="838" y2="285" />
+          <line class="cd" x1="586" y1="580" x2="838" y2="365" />
+          <line class="cd" x1="586" y1="580" x2="838" y2="445" />
+          <line class="cd" x1="586" y1="580" x2="838" y2="655" />
+
+          <!-- Highlight one output neuron's connections -->
+          <line class="cdw" x1="586" y1="184" x2="834" y2="350" />
+          <line class="cdw" x1="586" y1="304" x2="834" y2="354" />
+          <line class="cdw" x1="586" y1="422" x2="834" y2="360" />
+          <line class="cdw" x1="586" y1="576" x2="836" y2="370" />
+          <line class="cdw" x1="774" y1="698" x2="842" y2="382" />
+          <text class="w2" x="700" y="340" style="fill:#a21caf;">w1..w32 + b</text>
+
+          <!-- Outputs / probabilities -->
+          <line class="c" x1="882" y1="120" x2="1015" y2="120" marker-end="url(#arr3)" />
+          <line class="c" x1="882" y1="200" x2="1015" y2="200" marker-end="url(#arr3)" />
+          <line class="c" x1="882" y1="280" x2="1015" y2="280" marker-end="url(#arr3)" />
+          <line class="c" x1="884" y1="360" x2="1015" y2="360" marker-end="url(#arr3)" />
+          <line class="c" x1="882" y1="440" x2="1015" y2="440" marker-end="url(#arr3)" />
+          <line class="c" x1="882" y1="520" x2="1015" y2="520" marker-end="url(#arr3)" />
+          <line class="c" x1="882" y1="660" x2="1015" y2="660" marker-end="url(#arr3)" />
+
+          <text class="tm" x="1055" y="124" text-anchor="middle">0.001</text>
+          <text class="tm" x="1055" y="204" text-anchor="middle">0.010</text>
+          <text class="tm" x="1055" y="284" text-anchor="middle">0.020</text>
+          <text class="tm" x="1055" y="364" text-anchor="middle" style="fill:#b91c1c; font-weight:700;">0.450</text>
+          <text class="tm" x="1055" y="444" text-anchor="middle" style="fill:#b45309; font-weight:700;">0.400</text>
+          <text class="tm" x="1055" y="524" text-anchor="middle">0.080</text>
+          <text class="tm" x="1055" y="664" text-anchor="middle">...</text>
+
+          <text class="note2" x="1135" y="356" text-anchor="start" style="fill:#b91c1c; font-weight:700;">&#8592; predicted:</text>
+          <text class="note2" x="1135" y="370" text-anchor="start" style="fill:#b91c1c; font-weight:700;">"machine"</text>
+
+          <!-- Softmax label -->
+          <rect x="800" y="78" width="120" height="22" rx="6" ry="6" fill:#fdf4ff" stroke="#e9d5ff" />
+          <text class="note2" x="860" y="93" text-anchor="middle" style="fill:#a21caf;">softmax over all 17</text>
+        </svg>
+      </div>
+
+      <h3>What this diagram shows (layer by layer)</h3>
+      <table>
+        <thead>
+          <tr><th>Part</th><th>Neurons / units</th><th>Weights &amp; biases</th><th>What happens</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Input</strong></td>
+            <td>4 input slots (one per token position)</td>
+            <td>No weights (just IDs)</td>
+            <td>The padded sequence <code>[0, 0, 1, 2]</code> is fed in. Each value is a word ID.</td>
+          </tr>
+          <tr>
+            <td><strong>Embedding</strong></td>
+            <td>17 word vectors &times; 16 values = a 17&times;16 table (272 learned numbers)</td>
+            <td><strong>272 weights</strong> (the embedding table itself). No bias.</td>
+            <td>Each input ID selects one row from the table. ID 1 ("i") &rarr; its 16-number vector, ID 2 ("love") &rarr; its 16-number vector, etc. Output: 4 vectors of 16.</td>
+          </tr>
+          <tr>
+            <td><strong>LSTM</strong></td>
+            <td>32 units (each is a gated cell, more complex than a plain neuron)</td>
+            <td><strong>6,272 parameters</strong> (input weights + recurrent weights + biases across its gates)</td>
+            <td>Reads the 4 embedding vectors in order. Each unit combines the current input with its previous memory using learned weights and biases. The dashed loop shows the recurrent (memory) connection. Output: 32 numbers.</td>
+          </tr>
+          <tr>
+            <td><strong>Dense + Softmax</strong></td>
+            <td>17 output neurons (one per vocabulary word)</td>
+            <td><strong>561 parameters</strong> (32 weights + 1 bias per neuron = 33 &times; 17)</td>
+            <td>Each output neuron connects to <em>every</em> LSTM output (fully connected). It computes <code>z = h&middot;w + b</code>, then softmax converts all 17 scores into probabilities that sum to 1.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="note">
+        <strong>About the LSTM "neurons":</strong> A plain neuron computes <code>activation(w&middot;x + b)</code>. An LSTM unit is a small gated cell &mdash; it has <em>four</em> internal weight/bias sets (input, forget, cell, output gates) that control what to remember and what to pass on. That's why it has many more parameters (6,272). The diagram shows it as units with recurrent connections to keep the picture readable, but each unit contains those gated weight operations inside.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Run it</h2>
+      <pre><code>pip install tensorflow numpy
+python next_word_predictor.py</code></pre>
+      <p>Example output (numbers will vary slightly between runs):</p>
+      <pre><code>Input: 'i love'
+  -&gt; machine      (prob=0.341)
+  -&gt; deep         (prob=0.332)
+  -&gt; coding       (prob=0.305)
+
+Input: 'i enjoy'
+  -&gt; learning     (prob=0.412)
+  -&gt; coding       (prob=0.389)
+
+Input: 'deep learning is'
+  -&gt; fun          (prob=0.921)
+
+Input: 'machine learning is'
+  -&gt; powerful     (prob=0.918)</code></pre>
+    </div>
+
+    <div class="card">
+      <h2>Next steps to try</h2>
+      <ul>
+        <li><strong>More data:</strong> add more sentences to the corpus and see how predictions change.</li>
+        <li><strong>Bigger model:</strong> increase <code>Embedding</code>/<code>LSTM</code> sizes or add another LSTM layer.</li>
+        <li><strong>Save the model:</strong> <code>model.save("next_word_model.keras")</code> and load it later with <code>tf.keras.models.load_model(...)</code>.</li>
+        <li><strong>Character-level version:</strong> predict the next character instead of the next word &mdash; same idea, different tokenization.</li>
+        <li><strong>No Keras at all:</strong> reimplement the same idea with PyTorch (<code>nn.Embedding</code> + <code>nn.LSTM</code> + <code>nn.Linear</code>), or a small NumPy-only network for learning purposes.</li>
+      </ul>
+    </div>
+
+    <footer>
+      Generated tutorial &mdash; Next-Word Predictor (Neural Network Hello World)
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a Single Neuron Learns — A Step-by-Step Guide</title>
+<script>
+  // Apply saved theme before paint to avoid a flash
+  (function () {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<style>
+  /* Light theme (default) */
+  :root {
+    color-scheme: light;
+    --bg: #fdfcf9; --fg: #1f2328; --muted: #57606a; --card: #ffffff;
+    --line: #d8dee4; --accent: #0b5cad; --good: #1a7f37; --bad: #b3261e;
+    --w: #8250df; --b: #bc4c00; --x: #0b5cad; --y: #1a7f37;
+  }
+  /* Dark theme: chosen explicitly, or "auto" when the OS is dark */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0d1117; --fg: #e6edf3; --muted: #9da7b3; --card: #161b22;
+    --line: #30363d; --accent: #58a6ff; --good: #3fb950; --bad: #ff7b72;
+    --w: #d2a8ff; --b: #ffa657; --x: #79c0ff; --y: #7ee787;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0d1117; --fg: #e6edf3; --muted: #9da7b3; --card: #161b22;
+      --line: #30363d; --accent: #58a6ff; --good: #3fb950; --bad: #ff7b72;
+      --w: #d2a8ff; --b: #ffa657; --x: #79c0ff; --y: #7ee787;
+    }
+  }
+  body { transition: background-color .2s, color .2s; }
+  .theme-switch { position: fixed; top: 14px; right: 14px; z-index: 10; display: flex;
+                  background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+                  padding: 3px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .theme-switch button { margin: 0; padding: 5px 12px; border: none; border-radius: 999px;
+                         background: transparent; color: var(--fg); font-size: 0.9rem; }
+  .theme-switch button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme-switch button[aria-pressed="true"] { color: #0d1117; }
+  }
+  :root[data-theme="dark"] .theme-switch button[aria-pressed="true"] { color: #0d1117; }
+  input { background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 2rem; line-height: 1.25; margin-bottom: 4px; }
+  h2 { margin-top: 56px; padding-top: 12px; border-top: 2px solid var(--line); }
+  h3 { margin-top: 32px; }
+  h4 { margin-top: 24px; margin-bottom: 4px; }
+  .sub { color: var(--muted); margin-top: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+          padding: 16px 20px; margin: 18px 0; }
+  .tip { border-left: 5px solid var(--accent); }
+  .ok  { border-left: 5px solid var(--good); }
+  .warn{ border-left: 5px solid var(--bad); }
+  .formula { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.05rem;
+             background: var(--card); border: 1px dashed var(--line); border-radius: 8px;
+             padding: 12px 16px; margin: 14px 0; overflow-x: auto; white-space: pre; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.95em; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 0.95rem; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: color-mix(in srgb, var(--line) 35%, transparent); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .w { color: var(--w); font-weight: 600; }
+  .b { color: var(--b); font-weight: 600; }
+  .x { color: var(--x); font-weight: 600; }
+  .y { color: var(--y); font-weight: 600; }
+  .step { display: inline-block; min-width: 1.8em; height: 1.8em; line-height: 1.8em;
+          border-radius: 50%; background: var(--accent); color: #fff; text-align: center;
+          font-weight: 700; margin-right: 8px; font-size: 0.9rem; }
+  .toc a { color: var(--accent); }
+  .toc li { margin: 2px 0; }
+  details { margin: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.reason { background: color-mix(in srgb, var(--accent) 7%, var(--card)); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
+  details.reason[open] > summary { margin-bottom: 10px; }
+  button { font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--accent);
+           background: var(--accent); color: #fff; cursor: pointer; margin: 4px 6px 4px 0; }
+  button.secondary { background: transparent; color: var(--accent); }
+  button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+  #log { max-height: 420px; overflow-y: auto; }
+  svg text { fill: var(--fg); font-family: inherit; }
+  .flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+  .flow span.box { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 12px; }
+</style>
+</head>
+<body>
+<div class="theme-switch" role="group" aria-label="Color theme">
+  <button type="button" data-set-theme="light" aria-pressed="true">☀️ Light</button>
+  <button type="button" data-set-theme="auto" aria-pressed="false">Auto</button>
+  <button type="button" data-set-theme="dark" aria-pressed="false">🌙 Dark</button>
+</div>
+<main>
+
+<h1>How a single neuron learns</h1>
+<p class="sub">A step-by-step guide for absolute beginners. Every word is defined before it's used, and every number is worked out by hand. <em>This edition expands sections 6 and 7 with the full step-by-step derivation of blame and the learning rate.</em></p>
+
+<nav class="card toc" aria-label="Contents">
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#story">The story: guessing a taxi's price list</a></li>
+    <li><a href="#words">The dictionary: every word explained</a></li>
+    <li><a href="#neuron">The neuron: one small formula</a></li>
+    <li><a href="#data">The data: old receipts</a></li>
+    <li><a href="#error">How wrong is a guess? (error and loss)</a></li>
+    <li><a href="#blame">Which knob to turn, and which way? (blame)</a></li>
+    <li><a href="#nudge">Turning the knobs (nudge and learning rate)</a></li>
+    <li><a href="#walk">Full walkthrough: all 4 receipts by hand</a></li>
+    <li><a href="#repeat">Repeating: epochs</a></li>
+    <li><a href="#test">Testing on hidden receipts</a></li>
+    <li><a href="#serve">Serving: using the neuron for real</a></li>
+    <li><a href="#play">Try it yourself (interactive)</a></li>
+    <li><a href="#next">Where to go from here</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="story">1. The story: guessing a taxi's price list</h2>
+
+<p>A taxi company charges using a secret price list:</p>
+<ul>
+  <li>a fixed <strong>starting fee</strong>, charged the moment you get in, plus</li>
+  <li>a <strong>price for every kilometre</strong> you travel.</li>
+</ul>
+<p>Nobody will tell us these two numbers. All we have is a pile of <strong>old receipts</strong>, each showing how far someone travelled and what they paid.</p>
+<p><strong>Our goal:</strong> work out the two secret numbers just by studying the receipts. Then we can predict the fare for <em>any</em> trip, including trips no one has taken yet.</p>
+
+<div class="card tip">
+  <strong>That's all a neuron does.</strong> It's a tiny calculator with a couple of adjustable numbers. It looks at examples, sees how wrong its guesses are, and adjusts those numbers a little at a time until the guesses are good.
+</div>
+
+<p>(Behind the scenes, the secret price list is <strong>$1 starting fee + $2 per km</strong>. We know this so we can check our work, but the neuron does <em>not</em> know it.)</p>
+
+<!-- ============================================================ -->
+<h2 id="words">2. The dictionary: every word explained</h2>
+<p>Read this once now. Come back to it whenever a word feels fuzzy.</p>
+
+<table>
+  <thead><tr><th>Word</th><th>Plain meaning</th><th>In our taxi story</th></tr></thead>
+  <tbody>
+    <tr><td><span class="x">x</span> &nbsp;(input)</td><td>The information we feed in.</td><td>Distance travelled, in km.</td></tr>
+    <tr><td><span class="y">y</span> &nbsp;(true answer)</td><td>The correct answer for that input, written on the receipt.</td><td>The fare actually paid.</td></tr>
+    <tr><td><span class="w">w</span> &nbsp;(weight)</td><td>An adjustable number (a "knob"). It controls <em>how much the input matters</em>.</td><td>Our guess for the price per km.</td></tr>
+    <tr><td><span class="b">b</span> &nbsp;(bias)</td><td>A second knob. A fixed amount added no matter what the input is.</td><td>Our guess for the starting fee.</td></tr>
+    <tr><td>pred &nbsp;(prediction)</td><td>The neuron's guess for the answer, using its current knobs.</td><td>The fare we <em>think</em> it should be.</td></tr>
+    <tr><td>error</td><td>How far off the guess is: <code>pred − y</code>. Negative means we guessed too low; positive means too high.</td><td>"We guessed $0.50, but they paid $3, so we're $2.50 too low."</td></tr>
+    <tr><td>loss</td><td>A single "badness score": <code>error × error</code>. Always positive, and big mistakes count much more than small ones.</td><td>A score of how unhappy we are with the guess.</td></tr>
+    <tr><td>blame</td><td>For each knob: if I turn this knob up a little, how fast does the loss change? It tells us <em>which way</em> to turn the knob and <em>how hard</em>. (Textbooks call this the <strong>gradient</strong>.)</td><td>"Raising the per-km price would help a lot."</td></tr>
+    <tr><td>learning rate</td><td>How big a step we take each time we turn a knob. We picked <code>0.05</code>.</td><td>How cautiously we change our guess.</td></tr>
+    <tr><td>nudge (update)</td><td>Actually turning the knob a little in the helpful direction.</td><td>Changing our guessed prices slightly.</td></tr>
+    <tr><td>training data</td><td>Examples the neuron is allowed to learn from.</td><td>Receipts we study.</td></tr>
+    <tr><td>test data</td><td>Examples we hide during learning and only use at the end, to check if it truly learned.</td><td>Receipts locked in a drawer.</td></tr>
+    <tr><td>epoch</td><td>One full pass through all the training examples.</td><td>Reading the whole pile of receipts once.</td></tr>
+    <tr><td>model</td><td>The final, learned knob values. That's all you need to save.</td><td>Our best guess of the price list.</td></tr>
+    <tr><td>serving (inference)</td><td>Using the finished model to answer new questions. No more learning happens.</td><td>Quoting a fare to a new customer.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="neuron">3. The neuron: one small formula</h2>
+
+<p>The neuron's whole "brain" is this formula:</p>
+<div class="formula">pred  =  <span class="w">w</span> × <span class="x">x</span>  +  <span class="b">b</span></div>
+<p>In taxi words:</p>
+<div class="formula">guessed fare  =  (guessed price per km) × (km travelled)  +  (guessed starting fee)</div>
+
+<svg viewBox="0 0 640 150" width="100%" role="img" aria-label="Diagram: input x goes into the neuron, gets multiplied by w, then b is added, producing pred.">
+  <rect x="10" y="50" width="110" height="50" rx="8" fill="none" stroke="currentColor" style="color:var(--x)" stroke-width="2"></rect>
+  <text x="65" y="80" text-anchor="middle">input x (km)</text>
+  <line x1="120" y1="75" x2="250" y2="75" stroke="currentColor" style="color:var(--w)" stroke-width="2" marker-end="url(#arr)"></line>
+  <text x="185" y="65" text-anchor="middle" style="fill:var(--w)">× w</text>
+  <circle cx="300" cy="75" r="48" fill="none" stroke="currentColor" style="color:var(--accent)" stroke-width="2.5"></circle>
+  <text x="300" y="72" text-anchor="middle">neuron</text>
+  <text x="300" y="92" text-anchor="middle" font-size="13">w·x + b</text>
+  <line x1="300" y1="5" x2="300" y2="25" stroke="currentColor" style="color:var(--b)" stroke-width="2" marker-end="url(#arr)"></line>
+  <text x="315" y="18" style="fill:var(--b)">+ b</text>
+  <line x1="348" y1="75" x2="480" y2="75" stroke="currentColor" stroke-width="2" marker-end="url(#arr)" style="color:var(--fg)"></line>
+  <rect x="482" y="50" width="148" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--fg)"></rect>
+  <text x="556" y="80" text-anchor="middle">pred (guessed $)</text>
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path></marker></defs>
+</svg>
+
+<p>At the start, the neuron knows nothing, so we give it <strong>random-ish starting guesses</strong>:</p>
+<div class="formula"><span class="w">w</span> = 0.5    (guess: $0.50 per km)
+<span class="b">b</span> = 0      (guess: $0 starting fee)</div>
+<p>These are wrong, and that's fine. Learning is the process of fixing them.</p>
+
+<div class="card tip">
+  <strong>Before training, you choose three numbers</strong>
+  <p>The two knobs are the <em>model</em>; the learning rate is a <em>setting for the training process</em>. Only the knobs change as the neuron learns.</p>
+  <table>
+    <thead><tr><th>Thing</th><th class="num">Value here</th><th>Who chooses it?</th><th>Changes during training?</th></tr></thead>
+    <tbody>
+      <tr><td>starting <span class="w">w</span></td><td class="num">0.5</td><td>You (or random initialization)</td><td><strong>Yes</strong> — this is what gets learned</td></tr>
+      <tr><td>starting <span class="b">b</span></td><td class="num">0</td><td>You (or random initialization)</td><td><strong>Yes</strong> — this is what gets learned</td></tr>
+      <tr><td>learning rate <code>lr</code></td><td class="num">0.05</td><td>You</td><td><strong>No</strong> — stays fixed (unless you deliberately change it on a schedule)</td></tr>
+    </tbody>
+  </table>
+  <p>Analogy: <span class="w">w</span> and <span class="b">b</span> are the two dials on the taxi meter; <code>lr</code> is how gently your hand turns them. You set the dials to rough positions, and you decide once how gentle the turns will be. Only the dials move.</p>
+  <p>(We say "random-ish," but use fixed starting values so every hand calculation is reproducible. In real code, random or zero initialization is common — either way it's just a starting point, and training does the real work.)</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="data">4. The data: old receipts</h2>
+
+<p>We have 6 receipts. We split them into two piles:</p>
+<table>
+  <thead><tr><th>Pile</th><th class="num">Distance <span class="x">x</span> (km)</th><th class="num">Fare paid <span class="y">y</span> ($)</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="4"><strong>Training</strong> — the neuron learns from these</td><td class="num">1</td><td class="num">3</td></tr>
+    <tr><td class="num">2</td><td class="num">5</td></tr>
+    <tr><td class="num">3</td><td class="num">7</td></tr>
+    <tr><td class="num">4</td><td class="num">9</td></tr>
+    <tr><td rowspan="2"><strong>Test</strong> — locked away until the end</td><td class="num">5</td><td class="num">11</td></tr>
+    <tr><td class="num">6</td><td class="num">13</td></tr>
+  </tbody>
+</table>
+
+<div class="card tip">
+  <strong>Why hide some receipts?</strong> A student who memorizes the answers to practice questions can still fail the real exam. Test data is the "real exam". If the neuron does well on receipts it has <em>never seen</em>, we know it learned the actual pricing rule, not just the specific examples.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="error">5. How wrong is a guess? (error and loss)</h2>
+
+<p>Take the first receipt: <span class="x">x = 1</span> km, <span class="y">y = $3</span>.</p>
+<p>The neuron guesses, using its current knobs (<span class="w">w = 0.5</span>, <span class="b">b = 0</span>):</p>
+<div class="formula">pred  = 0.5 × 1 + 0  = 0.50</div>
+
+<p><strong>Error</strong> = guess minus truth:</p>
+<div class="formula">error = pred − y = 0.50 − 3 = −2.50</div>
+<p>The minus sign means <strong>we guessed too low</strong>, by $2.50.</p>
+
+<p><strong>Loss</strong> = error multiplied by itself:</p>
+<div class="formula">loss  = error × error = (−2.50) × (−2.50) = 6.25</div>
+
+<details>
+  <summary>Why multiply the error by itself?</summary>
+  <ol>
+    <li><strong>It removes the sign.</strong> Being $2.50 too low and $2.50 too high are equally bad, and both give a loss of 6.25.</li>
+    <li><strong>It punishes big mistakes more.</strong> An error of 1 gives a loss of 1, but an error of 10 gives a loss of 100. The neuron cares most about fixing its worst mistakes.</li>
+    <li><strong>It makes the "blame" maths come out simple</strong> (next section).</li>
+  </ol>
+</details>
+
+<p><strong>The neuron's only goal is to make the loss as small as possible.</strong> A loss of 0 would mean a perfect guess.</p>
+
+<!-- ============================================================ -->
+<h2 id="blame">6. Which knob to turn, and which way? (blame)</h2>
+
+<p>We have two knobs, <span class="w">w</span> and <span class="b">b</span>. For each one, we want to know:</p>
+<blockquote><em>"If I turn this knob up by a tiny amount, does the loss go up or down? And how much?"</em></blockquote>
+<p>That answer is the knob's <strong>blame</strong>. Blame is simply a <strong>slope</strong>: how fast the loss changes when that knob moves a little. Textbooks call it the <strong>gradient</strong>.</p>
+
+<p>Keep one number from the previous section in mind: <span class="x">x = 1</span>, <span class="y">y = 3</span>, <span class="w">w = 0.5</span>, <span class="b">b = 0</span>, so <code>pred = 0.5</code>, <code>error = −2.5</code> and <code>loss = 6.25</code>.</p>
+
+<h3>The simplest way: just try it</h3>
+<p>Turn <span class="w">w</span> up by a tiny 0.01, from 0.50 to 0.51, and recompute:</p>
+<table>
+  <thead><tr><th></th><th class="num">w</th><th class="num">pred</th><th class="num">error</th><th class="num">loss</th></tr></thead>
+  <tbody>
+    <tr><td>Before</td><td class="num">0.50</td><td class="num">0.50</td><td class="num">−2.50</td><td class="num">6.2500</td></tr>
+    <tr><td>After tiny bump</td><td class="num">0.51</td><td class="num">0.51</td><td class="num">−2.49</td><td class="num">6.2001</td></tr>
+  </tbody>
+</table>
+<p>The loss <strong>dropped</strong> by about 0.05 for a 0.01 bump. That's a rate of about <code>−0.05 ÷ 0.01 = −5</code>.</p>
+<p>So <strong>blame for w ≈ −5</strong>. The negative sign means "turning w up <em>reduces</em> the loss, so turn it up!"</p>
+
+<h3>The shortcut, derived step by step</h3>
+<p>Trying every knob is slow when you have millions of them. We can get the same number directly. Let's give the error a short name, <code>e</code>:</p>
+<div class="formula">e = pred − y = (w × x + b) − y
+loss L = e × e = e²</div>
+
+<h4>Blame for w — four small steps</h4>
+<p><strong>Step 1 — bump <span class="w">w</span> by a tiny amount Δ</strong> (say Δ = 0.01), then see what happens to the error:</p>
+<div class="formula">e_new = (w + Δ) × x + b − y
+     = (w × x + b − y) + Δ × x
+     = e + Δ × x</div>
+<p>So the error changes by <code>Δ × x</code>. This is the key line: on a 1 km trip, a 0.01 bump changes the error by 0.01; on a 4 km trip the same bump changes it by 0.04. That is where the <code>× x</code> will come from.</p>
+
+<p><strong>Step 2 — work out the new loss:</strong></p>
+<div class="formula">L_new = (e_new)² = (e + Δ × x)²
+      = e² + 2 × e × Δ × x + (Δ × x)²</div>
+
+<p><strong>Step 3 — how much did the loss change?</strong></p>
+<div class="formula">ΔL = L_new − L = 2 × e × Δ × x + (Δ × x)²</div>
+
+<p><strong>Step 4 — divide by Δ to get "change per unit of bump":</strong></p>
+<div class="formula">ΔL ÷ Δ = 2 × e × x + Δ × x
+       ≈ 2 × e × x      (Δ is tiny, so drop the last term)
+
+blame for w = 2 × error × x
+            = 2 × (−2.5) × 1 = −5     ✔ same as the experiment</div>
+
+<details class="reason">
+  <summary>Why is it OK to drop the last term? (expand for the full reason)</summary>
+  <p>This is the most subtle step, so let's make "tiny" concrete. With our numbers (<code>e = −2.5</code>, <code>x = 1</code>) the exact expression is:</p>
+  <div class="formula">ΔL = 2 × e × Δ × x  +  (Δ × x)²  =  −5Δ  +  Δ²
+ΔL ÷ Δ = −5 + Δ</div>
+  <p>The "last term" becomes <code>+ Δ</code> after dividing. So the real question is: why can we treat <code>−5 + Δ</code> as <code>−5</code>?</p>
+
+  <p><strong>Watch what happens as Δ gets smaller:</strong></p>
+  <table>
+    <thead><tr><th class="num">bump Δ</th><th class="num">first term <code>2·e·Δ·x</code></th><th class="num">last term <code>(Δ·x)²</code></th><th class="num">total ΔL</th><th class="num">ΔL ÷ Δ = <code>−5 + Δ</code></th></tr></thead>
+    <tbody>
+      <tr><td class="num">0.1</td><td class="num">−0.5</td><td class="num">0.01</td><td class="num">−0.49</td><td class="num">−4.9</td></tr>
+      <tr><td class="num">0.01</td><td class="num">−0.05</td><td class="num">0.0001</td><td class="num">−0.0499</td><td class="num">−4.99</td></tr>
+      <tr><td class="num">0.001</td><td class="num">−0.005</td><td class="num">0.000001</td><td class="num">−0.004999</td><td class="num">−4.999</td></tr>
+      <tr><td class="num">0.0001</td><td class="num">−0.0005</td><td class="num">0.00000001</td><td class="num">−0.00049999</td><td class="num">−4.9999</td></tr>
+    </tbody>
+  </table>
+
+  <p>Two things to notice:</p>
+  <ol>
+    <li><strong>The answer settles on −5.</strong> The smaller the bump, the closer <code>ΔL ÷ Δ</code> gets to <code>−5</code>. The leftover <code>+ Δ</code> is the only thing keeping it from being exactly <code>−5</code>, and that leftover shrinks to 0.</li>
+    <li><strong>The last term shrinks much faster than the first.</strong> When Δ went from 0.1 → 0.01 (10× smaller), the first term also became 10× smaller, but the last term became 100× smaller. That's because the last term contains <code>Δ²</code> (Δ multiplied by itself).</li>
+  </ol>
+
+  <p><strong>Why does Δ² shrink faster?</strong> Squaring a tiny number makes it tinier:</p>
+  <div class="formula">Δ  = 0.01   (small)       Δ² = 0.0001     (100× smaller)
+Δ  = 0.001  (smaller)     Δ² = 0.000001   (1000× smaller)</div>
+  <p>The first term has <strong>one</strong> Δ (linear) and shrinks in proportion to Δ. The last term has <strong>two</strong> Δs (quadratic) and shrinks as Δ×Δ. When Δ is already small, "small × small" is negligible next to "small".</p>
+
+  <p><strong>Why is this legitimate (not cheating)?</strong> Because of what "blame" is supposed to mean. We want the slope <em>at this exact point</em> — the effect of an infinitesimally small nudge.</p>
+  <ul>
+    <li>A finite bump (Δ = 0.1) gives an approximate slope: <code>−4.9</code> (slightly off, because over a big bump the slope itself changes a bit).</li>
+    <li>A smaller bump (Δ = 0.001) gives <code>−4.999</code> — almost the true slope at this point.</li>
+    <li>The value this settles toward as Δ → 0 is <code>−5</code>. That is the true instantaneous slope.</li>
+  </ul>
+  <p>That's what "dropping the Δ term" really means: <strong>take the limit as Δ goes to 0</strong>.</p>
+  <div class="formula">blame for w = limit of (−5 + Δ) as Δ → 0  =  −5</div>
+  <p>The <code>+ Δ</code> isn't ignored because it's inconvenient; it's the part that <em>disappears</em> when the bump becomes infinitesimally small. The <code>−5</code> is the part that remains.</p>
+
+  <p><strong>When you must NOT drop it:</strong> if the bump were big, the term matters. For example Δ = 1 gives <code>ΔL ÷ Δ = −5 + 1 = −4</code>, which is the wrong slope for "right here". The drop is only valid because we are asking about a tiny (infinitesimal) bump — which is exactly the right question for the slope at a point.</p>
+
+  <p><strong>Intuition:</strong> measuring a car's speed "right now" — over 1 hour you get an average, over 1 second it's closer, over an instant it's the true speed. The leftover Δ term is the error from using a non-zero window. Shrink the window to zero and that error vanishes, leaving the true instantaneous rate: <code>2 × e × x = −5</code>.</p>
+</details>
+
+<h4>Blame for b — the same steps, without the × x</h4>
+<p><span class="b">b</span> is <em>added</em> to the prediction, not multiplied by <span class="x">x</span>, so bumping it changes the error by just Δ:</p>
+<div class="formula">e_new = w × x + (b + Δ) − y = e + Δ
+L_new = (e + Δ)² = e² + 2 × e × Δ + Δ²
+ΔL ÷ Δ = 2 × e + Δ ≈ 2 × e
+
+blame for b = 2 × error = 2 × (−2.5) = −5</div>
+
+<div class="card tip">
+  <strong>Where each piece of the formula comes from</strong>
+  <ul style="margin:6px 0 0">
+    <li>The <strong>2</strong> comes from squaring the error: <code>(e)²</code> becomes <code>2 × e</code> when we ask how it changes.</li>
+    <li>The <strong>× x</strong> on <span class="w">w</span> exists because <span class="w">w</span> is multiplied by <span class="x">x</span> in the prediction. A long trip amplifies a mistake in the per-km price.</li>
+    <li>There is <strong>no × x</strong> on <span class="b">b</span> because the starting fee is the same on every trip, whatever the distance.</li>
+    <li>The <strong>sign of the error</strong> gives the direction: too low (negative) means push up; too high (positive) means push down.</li>
+  </ul>
+</div>
+
+<div class="card tip">
+  <strong>How to read a blame number</strong>
+  <ul style="margin:6px 0 0">
+    <li><strong>Negative blame</strong> → turning the knob <strong>up</strong> helps.</li>
+    <li><strong>Positive blame</strong> → turning the knob <strong>down</strong> helps.</li>
+    <li><strong>Bigger size</strong> (ignoring the sign) → this knob matters more right now.</li>
+    <li><strong>Blame near 0</strong> → this knob is already about right.</li>
+  </ul>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="nudge">7. Turning the knobs (nudge and learning rate)</h2>
+
+<p>Blame tells us the <strong>direction</strong> and the <strong>steepness</strong>, but not <strong>how far to walk</strong>. Imagine standing on a foggy hill: you can feel the slope under your feet, but you can't see the bottom. If you leap as far as the slope suggests, you fly past the bottom and bounce around. So we take only a small <em>fraction</em> of the step.</p>
+
+<p>That fraction is the <strong>learning rate</strong> (<code>lr</code>). We picked <code>0.05</code>, which means "take 5% of the suggested step." Like the starting knobs in <a href="#neuron">section 3</a>, you choose it up front — but unlike the knobs, it is never learned from the receipts.</p>
+
+<div class="formula">new <span class="w">w</span>  =  old <span class="w">w</span>  −  learning rate × blame for <span class="w">w</span>
+new <span class="b">b</span>  =  old <span class="b">b</span>  −  learning rate × blame for <span class="b">b</span></div>
+
+<p>Why <strong>minus</strong>? Blame is the slope pointing <em>uphill</em> — the direction that makes the loss worse. We want downhill, so we move the other way. The minus sign handles both cases automatically:</p>
+<table>
+  <thead><tr><th>Blame</th><th>What it means</th><th>What the formula does</th></tr></thead>
+  <tbody>
+    <tr><td class="num">−5</td><td>Turning the knob <strong>up</strong> lowers the loss</td><td><code>0.50 − 0.05 × (−5) = 0.75</code> → knob goes <strong>up</strong></td></tr>
+    <tr><td class="num">+0.54</td><td>Turning the knob <strong>up</strong> raises the loss</td><td><code>2.0675 − 0.05 × 0.54 = 2.0405</code> → knob goes <strong>down</strong></td></tr>
+  </tbody>
+</table>
+<p>Subtracting a negative number adds. That's why both knobs went up on receipt 1, where we were guessing too low. On receipt 4, where we were slightly too high, the blame turned positive and the knobs moved down.</p>
+
+<p><strong>Using a learning rate of 0.05 on our first receipt:</strong></p>
+<div class="formula">new w = 0.50 − 0.05 × (−5) = 0.50 + 0.25 = 0.75
+new b = 0.00 − 0.05 × (−5) = 0.00 + 0.25 = 0.25</div>
+
+<p>Both knobs went <strong>up</strong>, which is exactly right, because we were guessing too low. These are the knobs receipt 2 starts with.</p>
+
+<details open="">
+  <summary>Why not just jump straight to the right answer?</summary>
+  <p>The blame only says which way is downhill <em>right here</em>. It is a local slope, so it is only trustworthy for a small step. Here is what actually happens on our four receipts with two different learning rates:</p>
+  <table>
+    <thead><tr><th class="num">After epoch</th><th class="num">lr = 0.05 → w</th><th class="num">lr = 0.15 → w</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td class="num">2.0405</td><td class="num">4.9715</td></tr>
+      <tr><td class="num">2</td><td class="num">2.0376</td><td class="num">−2.7763</td></tr>
+      <tr><td class="num">5</td><td class="num">2.0301</td><td class="num">27.4273</td></tr>
+      <tr><td class="num">10</td><td class="num">2.0208</td><td class="num">−388.42</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><strong>Learning rate too big</strong> (e.g. 0.15): you overshoot, leap past the bottom, and bounce around wildly — the numbers above explode.</li>
+    <li><strong>Learning rate too small</strong> (e.g. 0.0001): you're safe but painfully slow.</li>
+  </ul>
+  <p>Picking a good learning rate is part trial and error. The interactive section below lets you try 0.15 yourself.</p>
+</details>
+
+<div class="card ok">
+  <strong>One-sentence recap:</strong> blame is the slope of the loss (<code>2 × error</code>, times <code>x</code> for <span class="w">w</span>), and the learning rate is how small a step we take down that slope: <code>new knob = old knob − lr × blame</code>.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="walk">8. Full walkthrough: all 4 training receipts by hand</h2>
+
+<p>Every receipt goes through the same <strong>4 steps</strong>:</p>
+<div class="flow">
+  <span class="box"><span class="step">1</span>Guess</span> →
+  <span class="box"><span class="step">2</span>Measure error</span> →
+  <span class="box"><span class="step">3</span>Work out blame</span> →
+  <span class="box"><span class="step">4</span>Nudge knobs</span>
+</div>
+<p>The knobs carry over: each receipt starts with the knob values the previous one left behind.</p>
+
+<div class="card">
+  <h3 style="margin-top:0">Receipt 1: <span class="x">x = 1 km</span>, <span class="y">y = $3</span></h3>
+  <p>Knobs going in: <span class="w">w = 0.50</span>, <span class="b">b = 0.00</span></p>
+  <div class="formula"><span class="step">1</span>pred    = 0.50 × 1 + 0.00          = 0.50
+<span class="step">2</span>error   = 0.50 − 3                  = −2.50   (too low)
+<span class="step">3</span>blame w = 2 × (−2.50) × 1           = −5.00
+   blame b = 2 × (−2.50)               = −5.00
+<span class="step">4</span>new w   = 0.50 − 0.05 × (−5.00)     = 0.75
+   new b   = 0.00 − 0.05 × (−5.00)     = 0.25</div>
+  <p>Both knobs went up because we guessed too low.</p>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Receipt 2: <span class="x">x = 2 km</span>, <span class="y">y = $5</span></h3>
+  <p>Knobs going in: <span class="w">w = 0.75</span>, <span class="b">b = 0.25</span></p>
+  <div class="formula"><span class="step">1</span>pred    = 0.75 × 2 + 0.25          = 1.75
+<span class="step">2</span>error   = 1.75 − 5                  = −3.25   (still too low)
+<span class="step">3</span>blame w = 2 × (−3.25) × 2           = −13.00
+   blame b = 2 × (−3.25)               = −6.50
+<span class="step">4</span>new w   = 0.75 − 0.05 × (−13.00)    = 1.40
+   new b   = 0.25 − 0.05 × (−6.50)     = 0.575</div>
+  <p>Notice that w's blame (−13) is <strong>twice</strong> b's (−6.5). That's because x = 2: on a longer trip, the per-km price is more responsible for the mistake.</p>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Receipt 3: <span class="x">x = 3 km</span>, <span class="y">y = $7</span></h3>
+  <p>Knobs going in: <span class="w">w = 1.40</span>, <span class="b">b = 0.575</span></p>
+  <div class="formula"><span class="step">1</span>pred    = 1.40 × 3 + 0.575         = 4.775
+<span class="step">2</span>error   = 4.775 − 7                 = −2.225  (too low, but closer)
+<span class="step">3</span>blame w = 2 × (−2.225) × 3          = −13.35
+   blame b = 2 × (−2.225)              = −4.45
+<span class="step">4</span>new w   = 1.40 − 0.05 × (−13.35)    = 2.0675
+   new b   = 0.575 − 0.05 × (−4.45)    = 0.7975</div>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Receipt 4: <span class="x">x = 4 km</span>, <span class="y">y = $9</span></h3>
+  <p>Knobs going in: <span class="w">w = 2.0675</span>, <span class="b">b = 0.7975</span></p>
+  <div class="formula"><span class="step">1</span>pred    = 2.0675 × 4 + 0.7975      = 9.0675
+<span class="step">2</span>error   = 9.0675 − 9                = +0.0675 (slightly too HIGH now!)
+<span class="step">3</span>blame w = 2 × (0.0675) × 4          = +0.54
+   blame b = 2 × (0.0675)              = +0.135
+<span class="step">4</span>new w   = 2.0675 − 0.05 × 0.54      = 2.0405
+   new b   = 0.7975 − 0.05 × 0.135     = 0.79075</div>
+  <p>For the first time the guess was <strong>too high</strong>, so the blame turned <strong>positive</strong> and the knobs moved <strong>down</strong> a little. The neuron corrects itself in both directions.</p>
+</div>
+
+<h3>Summary of the first pass</h3>
+<table>
+  <thead><tr><th>Receipt</th><th class="num">x</th><th class="num">y</th><th class="num">pred</th><th class="num">error</th><th class="num">w after</th><th class="num">b after</th></tr></thead>
+  <tbody>
+    <tr><td>start</td><td></td><td></td><td></td><td></td><td class="num">0.50</td><td class="num">0.00</td></tr>
+    <tr><td>1</td><td class="num">1</td><td class="num">3</td><td class="num">0.50</td><td class="num">−2.50</td><td class="num">0.75</td><td class="num">0.25</td></tr>
+    <tr><td>2</td><td class="num">2</td><td class="num">5</td><td class="num">1.75</td><td class="num">−3.25</td><td class="num">1.40</td><td class="num">0.575</td></tr>
+    <tr><td>3</td><td class="num">3</td><td class="num">7</td><td class="num">4.775</td><td class="num">−2.225</td><td class="num">2.0675</td><td class="num">0.7975</td></tr>
+    <tr><td>4</td><td class="num">4</td><td class="num">9</td><td class="num">9.0675</td><td class="num">+0.0675</td><td class="num">2.0405</td><td class="num">0.7908</td></tr>
+  </tbody>
+</table>
+
+<div class="card ok">
+  After reading the receipts just once, the neuron believes the price list is <strong>about $2.04 per km + $0.79 starting fee</strong>. The secret answer is $2 per km + $1, so it's already close.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="repeat">9. Repeating: epochs</h2>
+
+<p>One pass through all the training receipts is called an <strong>epoch</strong>. We simply do it again and again, using the same 4 receipts and the same 4 steps, and the knobs keep getting closer.</p>
+<p>The "average loss" column is the loss averaged over all 4 training receipts. Smaller is better.</p>
+
+<table>
+  <thead><tr><th class="num">After epoch</th><th class="num"><span class="w">w</span> (per km)</th><th class="num"><span class="b">b</span> (start fee)</th><th class="num">Average loss</th></tr></thead>
+  <tbody>
+    <tr><td class="num">1</td><td class="num">2.0405</td><td class="num">0.7908</td><td class="num">0.01371</td></tr>
+    <tr><td class="num">2</td><td class="num">2.0376</td><td class="num">0.8057</td><td class="num">0.01182</td></tr>
+    <tr><td class="num">3</td><td class="num">2.0349</td><td class="num">0.8196</td><td class="num">0.01019</td></tr>
+    <tr><td class="num">5</td><td class="num">2.0301</td><td class="num">0.8445</td><td class="num">0.00758</td></tr>
+    <tr><td class="num">10</td><td class="num">2.0208</td><td class="num">0.8927</td><td class="num">0.00361</td></tr>
+    <tr><td class="num">20</td><td class="num">2.0099</td><td class="num">0.9489</td><td class="num">0.00082</td></tr>
+    <tr><td class="num">30</td><td class="num">2.0047</td><td class="num">0.9757</td><td class="num">0.00019</td></tr>
+    <tr><td class="num"><em>secret answer</em></td><td class="num"><em>2</em></td><td class="num"><em>1</em></td><td class="num"><em>0</em></td></tr>
+  </tbody>
+</table>
+
+<p><strong>When do we stop?</strong> When the loss stops improving meaningfully, or after a fixed number of epochs we chose in advance.</p>
+
+<!-- ============================================================ -->
+<h2 id="test">10. Testing on hidden receipts</h2>
+
+<p>Training is over. Now we <strong>freeze the knobs</strong>, which means no more nudging. For this example we'll use the values after epoch 1 (<span class="w">w = 2.0405</span>, <span class="b">b = 0.79075</span>) to show it already works.</p>
+<p>We unlock the drawer and try the test receipts the neuron has <strong>never seen</strong>:</p>
+
+<table>
+  <thead><tr><th class="num">x (km)</th><th>Calculation</th><th class="num">pred</th><th class="num">true y</th><th class="num">error</th></tr></thead>
+  <tbody>
+    <tr><td class="num">5</td><td><code>2.0405 × 5 + 0.79075</code></td><td class="num">10.99</td><td class="num">11</td><td class="num">−0.01</td></tr>
+    <tr><td class="num">6</td><td><code>2.0405 × 6 + 0.79075</code></td><td class="num">13.03</td><td class="num">13</td><td class="num">+0.03</td></tr>
+  </tbody>
+</table>
+
+<div class="card ok">
+  <strong>Passed.</strong> The guesses are within a few cents on trips the neuron never trained on, so it learned the <em>rule</em>.
+</div>
+<div class="card warn">
+  <strong>What failure would look like:</strong> tiny errors on training receipts but big errors on test receipts. That's called <strong>overfitting</strong>: the model memorized examples instead of learning the pattern. A single neuron with 2 knobs is too simple to overfit much, but big networks with millions of knobs can, and that's why the test step matters so much.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="serve">11. Serving: using the neuron for real</h2>
+
+<p>"Serving" means putting the finished model to work answering new questions.</p>
+
+<h3>Step A — Save the model</h3>
+<p>The entire trained model is <strong>just two numbers</strong>. Write them to a file:</p>
+<div class="formula">{ "w": 2.0405, "b": 0.79075 }</div>
+
+<h3>Step B — Answer requests</h3>
+<p>A new customer asks: <em>"How much for 10 km?"</em></p>
+<div class="formula">pred = 2.0405 × 10 + 0.79075 = 21.20   →  "About $21.20"</div>
+<p>That's it. Load the two numbers, plug in the input, return the answer.</p>
+
+<div class="card tip">
+  <strong>Important:</strong> during serving the knobs <strong>never change</strong>. There is no true answer to compare against yet, so there's no error, no blame, and no nudging. If you want the model to improve, you collect new receipts later and <strong>retrain</strong> it offline, then save and serve the new knob values.
+</div>
+
+<h3>The three phases side by side</h3>
+<table>
+  <thead><tr><th>Phase</th><th>Data used</th><th>Steps performed</th><th>Knobs change?</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Train</strong></td><td>Training receipts (with answers)</td><td>Guess → error → blame → nudge, repeated for many epochs</td><td><strong>Yes</strong></td></tr>
+    <tr><td><strong>Test</strong></td><td>Hidden receipts (with answers)</td><td>Guess → error (just to measure)</td><td>No</td></tr>
+    <tr><td><strong>Serve</strong></td><td>New questions (no answers)</td><td>Guess only</td><td>No</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="play">12. Try it yourself (interactive)</h2>
+
+<p>Press <strong>"Next receipt"</strong> to watch the neuron do all 4 steps on one receipt at a time. The numbers match the hand calculations above.</p>
+
+<div class="card">
+  <label>Learning rate:
+    <input id="lr" type="number" value="0.05" step="0.01" min="0.001" max="2" style="width:90px;font:inherit">
+  </label>
+  <div style="margin-top:8px">
+    <button id="stepBtn" type="button">Next receipt</button>
+    <button id="epochBtn" type="button">Run 1 full epoch</button>
+    <button id="tenBtn" type="button">Run 10 epochs</button>
+    <button id="resetBtn" type="button" class="secondary">Reset</button>
+  </div>
+  <p aria-live="polite" id="status" style="margin:10px 0 4px">Current knobs: <span class="w">w = 0.5</span>, <span class="b">b = 0</span> &nbsp;·&nbsp; next: epoch 1, receipt 1</p>
+  <div id="log"></div>
+  <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+  <label>Ask the trained neuron (serve): distance in km
+    <input id="askX" type="number" value="10" step="0.5" style="width:90px;font:inherit">
+  </label>
+  <button id="askBtn" type="button">Predict fare</button>
+  <p aria-live="polite" id="askOut"></p>
+  <p style="color:var(--muted);font-size:0.9rem">Try setting the learning rate to <code>0.15</code> and running 10 epochs. The knobs overshoot and blow up. That's the "learning rate too big" problem from section 7.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="next">13. Where to go from here</h2>
+
+<ul>
+  <li><strong>More inputs:</strong> a real fare might also depend on time of day and traffic. Each input gets its own weight:
+    <div class="formula">pred = w1 × distance + w2 × traffic + w3 × night + b</div>
+    Each weight's blame is <code>2 × error × (its own input)</code>. The 4 steps are the same.</li>
+  <li><strong>Yes/no questions</strong> (e.g. "will this customer tip?"): pass the result through a "squasher" called the <em>sigmoid</em>, which turns any number into a value between 0 and 1, read as a probability. The same 4-step loop applies.</li>
+  <li><strong>Neural networks:</strong> many neurons wired together in layers, where the outputs of one layer become the inputs of the next. Blame is passed backwards through the layers. That's called <em>backpropagation</em>, and it's the same idea you learned here, applied many times.</li>
+</ul>
+
+<h3>The same thing in Python</h3>
+<div class="formula">train = [(1, 3), (2, 5), (3, 7), (4, 9)]   # (km, fare) receipts to learn from
+test  = [(5, 11), (6, 13)]                 # hidden receipts
+
+w, b = 0.5, 0.0        # starting guesses for the two knobs
+lr   = 0.05            # learning rate (step size)
+
+# ---------- TRAIN ----------
+for epoch in range(30):
+    for x, y in train:
+        pred    = w * x + b          # 1. guess
+        error   = pred - y           # 2. how wrong?
+        blame_w = 2 * error * x      # 3. blame for each knob
+        blame_b = 2 * error
+        w = w - lr * blame_w         # 4. nudge knobs
+        b = b - lr * blame_b
+
+print("learned: w =", round(w, 3), " b =", round(b, 3))
+
+# ---------- TEST (no nudging) ----------
+for x, y in test:
+    print(f"x={x}: guessed {w*x + b:.2f}, true {y}")
+
+# ---------- SERVE ----------
+def serve(km):
+    return w * km + b
+
+print("10 km costs about $", round(serve(10), 2))</div>
+
+</main>
+
+<script>
+  const TRAIN = [[1,3],[2,5],[3,7],[4,9]];
+  let w, b, i, epoch;
+  const log = document.getElementById('log');
+  const status = document.getElementById('status');
+  const f = (n, d = 4) => (Math.abs(n) > 1e6 ? n.toExponential(2) : Number(n.toFixed(d)).toString());
+
+  function reset() {
+    w = 0.5; b = 0; i = 0; epoch = 1;
+    log.innerHTML = '';
+    show();
+  }
+  function show() {
+    status.innerHTML = `Current knobs: <span class="w">w = ${f(w)}</span>, <span class="b">b = ${f(b)}</span> &nbsp;·&nbsp; next: epoch ${epoch}, receipt ${i + 1}`;
+  }
+  function step(verbose = true) {
+    const lr = parseFloat(document.getElementById('lr').value) || 0.05;
+    const [x, y] = TRAIN[i];
+    const pred = w * x + b, err = pred - y;
+    const bw = 2 * err * x, bb = 2 * err;
+    const nw = w - lr * bw, nb = b - lr * bb;
+    if (verbose) {
+      const dir = err < 0 ? 'too low → knobs go up' : err > 0 ? 'too high → knobs go down' : 'perfect';
+      const div = document.createElement('div');
+      div.className = 'formula';
+      div.textContent =
+`Epoch ${epoch}, receipt ${i + 1}:  x = ${x} km, y = $${y}
+1 pred    = ${f(w)} × ${x} + ${f(b)} = ${f(pred)}
+2 error   = ${f(pred)} − ${y} = ${f(err)}   (${dir})
+3 blame w = 2 × ${f(err)} × ${x} = ${f(bw)}
+  blame b = 2 × ${f(err)} = ${f(bb)}
+4 new w   = ${f(w)} − ${lr} × ${f(bw)} = ${f(nw)}
+  new b   = ${f(b)} − ${lr} × ${f(bb)} = ${f(nb)}`;
+      log.prepend(div);
+    }
+    w = nw; b = nb;
+    i++;
+    if (i === TRAIN.length) { i = 0; epoch++; }
+  }
+  function epochSummary() {
+    const loss = TRAIN.reduce((s, [x, y]) => s + (w * x + b - y) ** 2, 0) / TRAIN.length;
+    const div = document.createElement('div');
+    div.className = 'formula';
+    div.textContent = `After epoch ${epoch - 1}:  w = ${f(w)},  b = ${f(b)},  average loss = ${f(loss, 6)}`;
+    log.prepend(div);
+  }
+  document.getElementById('stepBtn').onclick = () => { step(true); show(); };
+  document.getElementById('epochBtn').onclick = () => {
+    do { step(false); } while (i !== 0);
+    epochSummary(); show();
+  };
+  document.getElementById('tenBtn').onclick = () => {
+    for (let k = 0; k < 10; k++) { do { step(false); } while (i !== 0); epochSummary(); }
+    show();
+  };
+  document.getElementById('resetBtn').onclick = reset;
+  document.getElementById('askBtn').onclick = () => {
+    const x = parseFloat(document.getElementById('askX').value) || 0;
+    document.getElementById('askOut').innerHTML =
+      `pred = ${f(w)} × ${x} + ${f(b)} = <strong>$${(w * x + b).toFixed(2)}</strong> (knobs unchanged; serving never learns)`;
+  };
+  reset();
+
+  // ----- Theme switcher -----
+  function applyTheme(t) {
+    const root = document.documentElement;
+    if (t === 'light' || t === 'dark') { root.setAttribute('data-theme', t); localStorage.setItem('theme', t); }
+    else { root.removeAttribute('data-theme'); localStorage.removeItem('theme'); t = 'auto'; }
+    document.querySelectorAll('[data-set-theme]').forEach(btn =>
+      btn.setAttribute('aria-pressed', String(btn.dataset.setTheme === t)));
+  }
+  document.querySelectorAll('[data-set-theme]').forEach(btn =>
+    btn.addEventListener('click', () => applyTheme(btn.dataset.setTheme)));
+  applyTheme(localStorage.getItem('theme') || 'auto');
+</script>
+
+
+</body></html>

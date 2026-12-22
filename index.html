@@ -24,22 +24,20 @@
       line-height: 1.5;
     }
     .wrap {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
-      padding: 40px 20px 64px;
+      padding: 32px 20px 56px;
     }
-    header {
-      margin-bottom: 28px;
-    }
+    header { margin-bottom: 20px; }
     h1 {
-      margin: 0 0 6px;
-      font-size: 2rem;
+      margin: 0 0 4px;
+      font-size: 1.9rem;
       letter-spacing: -0.02em;
     }
     .subtitle {
       margin: 0;
       color: var(--muted);
-      font-size: 0.98rem;
+      font-size: 0.95rem;
     }
     .card {
       background: var(--paper);
@@ -48,81 +46,119 @@
       overflow: hidden;
       box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
-    .table-wrap {
-      overflow-x: auto;
-    }
+    .table-wrap { overflow-x: auto; }
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 640px;
+      min-width: 600px;
     }
     th, td {
-      padding: 14px 16px;
+      padding: 10px 14px;
       text-align: left;
       vertical-align: top;
       border-bottom: 1px solid var(--line);
     }
     th {
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--muted);
       background: #fbfbfa;
     }
-    tbody tr:hover {
-      background: #fafaf9;
+    tbody tr:hover { background: #fafaf9; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* Hierarchical / tree structure */
+    .group-row td {
+      background: #f8fafc;
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: #334155;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
     }
-    tbody tr:last-child td {
-      border-bottom: none;
+    .group-row .group-icon {
+      display: inline-block;
+      width: 1.1em;
+      color: #64748b;
+      font-weight: 400;
+      margin-right: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
-    .col-num {
-      width: 56px;
+    .group-count {
+      margin-left: 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
       color: var(--muted);
-      font-variant-numeric: tabular-nums;
+      background: #eef2f7;
+      padding: 1px 7px;
+      border-radius: 999px;
+      vertical-align: middle;
     }
+    .child-row .tool-cell {
+      padding-left: 34px;
+      position: relative;
+    }
+    .child-row .tool-cell::before {
+      content: "└";
+      position: absolute;
+      left: 16px;
+      top: 10px;
+      color: #b8c2cc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+    }
+    .child-row.has-next .tool-cell::before {
+      content: "├";
+    }
+
     .tool-name {
       font-weight: 600;
       color: var(--ink);
+      font-size: 0.92rem;
     }
     .tool-name a {
       color: var(--accent);
       text-decoration: none;
     }
-    .tool-name a:hover {
-      text-decoration: underline;
-    }
+    .tool-name a:hover { text-decoration: underline; }
     .desc {
       color: #4b5563;
+      font-size: 0.86rem;
     }
-    .tag {
-      display: inline-block;
-      padding: 3px 10px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: #1d4ed8;
+    .file-cell code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78em;
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #475569;
       white-space: nowrap;
     }
-    .tag.utility { background: #ecfdf5; color: #047857; }
-    .tag.kids { background: #fff7ed; color: #c2410c; }
     .meta {
-      margin-top: 14px;
-      font-size: 0.85rem;
+      margin-top: 12px;
+      font-size: 0.83rem;
       color: var(--muted);
     }
     footer {
-      margin-top: 28px;
-      font-size: 0.85rem;
+      margin-top: 24px;
+      font-size: 0.83rem;
       color: var(--muted);
     }
-    code {
+    footer code, .meta code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.9em;
       background: #f3f4f6;
       padding: 1px 5px;
       border-radius: 4px;
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 24px 14px 40px; }
+      h1 { font-size: 1.6rem; }
+      th, td { padding: 9px 10px; }
+      .child-row .tool-cell { padding-left: 28px; }
+      .child-row .tool-cell::before { left: 10px; }
     }
   </style>
 </head>
@@ -138,38 +174,57 @@
         <table>
           <thead>
             <tr>
-              <th class="col-num">#</th>
-              <th>Tool</th>
+              <th style="width: 32%;">Tool</th>
               <th>Description</th>
-              <th>Category</th>
-              <th>File</th>
+              <th style="width: 28%;">File</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td class="col-num">1</td>
-              <td class="tool-name"><a href="image_a4_combine.html">A4 Page Composer</a></td>
+            <!-- Utilities -->
+            <tr class="group-row">
+              <td colspan="3"><span class="group-icon">▾</span>Utilities <span class="group-count">1</span></td>
+            </tr>
+            <tr class="child-row">
+              <td class="tool-cell"><span class="tool-name"><a href="image_a4_combine.html">A4 Page Composer</a></span></td>
               <td class="desc">Arrange and compose images onto an A4-sized page layout for printing or export.</td>
-              <td><span class="tag utility">Utility</span></td>
-              <td><code>image_a4_combine.html</code></td>
+              <td class="file-cell"><code>image_a4_combine.html</code></td>
             </tr>
-            <tr>
-              <td class="col-num">2</td>
-              <td class="tool-name"><a href="lkg-quiz.html">LKG Fun Quiz - Animals &amp; Shapes</a></td>
+
+            <!-- Kids -->
+            <tr class="group-row">
+              <td colspan="3"><span class="group-icon">▾</span>Kids <span class="group-count">1</span></td>
+            </tr>
+            <tr class="child-row">
+              <td class="tool-cell"><span class="tool-name"><a href="lkg-quiz.html">LKG Fun Quiz - Animals &amp; Shapes</a></span></td>
               <td class="desc">A playful quiz for young kids to learn and practice animals and shapes.</td>
-              <td><span class="tag kids">Kids</span></td>
-              <td><code>lkg-quiz.html</code></td>
+              <td class="file-cell"><code>lkg-quiz.html</code></td>
             </tr>
-            <!-- Add new tools by copying a <tr> block above -->
+
+            <!-- Neural Networks -->
+            <tr class="group-row">
+              <td colspan="3"><span class="group-icon">▾</span>Neural Networks <span class="group-count">2</span></td>
+            </tr>
+            <tr class="child-row has-next">
+              <td class="tool-cell"><span class="tool-name"><a href="neural_networks/next-word-predictor-tutorial.html">Next-Word Predictor — Neural Network Hello World</a></span></td>
+              <td class="desc">A hands-on tutorial that builds a tiny neural network to predict the next word, step by step.</td>
+              <td class="file-cell"><code>neural_networks/next-word-predictor-tutorial.html</code></td>
+            </tr>
+            <tr class="child-row">
+              <td class="tool-cell"><span class="tool-name"><a href="neural_networks/single-neuron-explained-clear.html">How a Single Neuron Learns — A Step-by-Step Guide</a></span></td>
+              <td class="desc">An interactive, step-by-step explanation of how a single neuron learns using weights, bias, and error.</td>
+              <td class="file-cell"><code>neural_networks/single-neuron-explained-clear.html</code></td>
+            </tr>
+
+            <!-- Add new sections/tools by copying a group-row + child-row block above -->
           </tbody>
         </table>
       </div>
     </div>
 
-    <p class="meta">2 tools available.</p>
+    <p class="meta">4 pages across 3 sections.</p>
 
     <footer>
-      <p>To add a new tool: drop the HTML file in this folder and add a row to the table in <code>index.html</code>.</p>
+      <p>To add a new page: drop the HTML file in this folder (or a subfolder) and add a row under the right section in <code>index.html</code>.</p>
     </footer>
   </div>
 </body>
